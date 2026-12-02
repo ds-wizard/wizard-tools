@@ -89,8 +89,9 @@ The changes must be captured in our [User Guide](https://guide.ds-wizard.org).
 
 Releases are cut directly on `main` — there is no release branch to merge back.
 
-* Update `CHANGELOG.md` files for the release. Their `[Unreleased]` link compares the previous release tag against
-  `main` (`/../../compare/vX.Y.Z...main`), so bump it to the tag being released.
+* Before the first RC, run `python3 scripts/changelog.py <previous X.Y.Z> <X.Y.Z>` and commit the result. It moves
+  `[Unreleased]` into a section for the version and bumps the compare link. Entries of fixes made between RCs go into
+  that section by hand. `scripts/check-release.py` refuses a release whose changelogs are not ready.
 * Git-tag the commit you are releasing with `vX.Y.Z-rc.1`. There is no version bump to commit — the version is
   derived from the tag.
 * Test the RC version (it will not be published via PyPI unless GitHub pre-release is published).

@@ -7,12 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [5.1.0]
+
+Released for version consistency with other Wizard tools.
+
+## [5.0.0]
+
 ### Added
 
-- New `pot` command creating a POT file with translatable strings of the template project
-- New `render` command rendering a document from the local template project and a document context (JSON file), optionally with a PO file and project files, without any Wizard instance; rendering is done by `dsw-templating`, the same engine as the document worker uses, and only the files selected by `_tdk.files` are available to it, as on the server; the context gets the document worker's defaults (`config` service information and branding fallbacks, missing `extras`), which can be overridden with `-D NAME=VALUE` or the worker's `DOCUMENT_CONTEXT_*` environment variables; `--secret` / `--allow-requests` provide the `secrets` / `requests` globals and `--pandoc-filters` / `--pandoc-templates` the directories of the worker's Pandoc filters and templates
-- `all` extra (`pip install 'dsw-tdk[all]'`) with the optional dependencies of rendering steps (PDF, Excel, RDF, HTTP)
-- `language` field in `template.json` (prompted by `dsw-tdk new`, defaults to `en`)
 - `put --workspace UUID` (or `DSW_WORKSPACE`) creates a new draft in a workspace; by default it is created for the whole organization
 - New `get-context` command downloading the document context of a project (as of an event) or a knowledge model editor; it fails when the server's document context metamodel is not the TDK's
 - New `validate-context` command checking document contexts (`--fix-hash` rewrites a wrong hash)
@@ -23,25 +26,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Update to DT metamodel 18.3
-- Metamodel version handling is shared with `dsw-models` (now a dependency)
-- The `pot` command extracts messages with `dsw-templating` (now a dependency), the same code as the document worker, instead of a copy of it
-- The `template.json` written into a package is built and validated as the shared `DocumentTemplateBundle` from `dsw-models`, so the package shape has one definition; a template that does not match it is reported as a warning and still packaged, as before
 - Works with the Wizard 5.0 API: the API URL is the instance address followed by `/api` (the client address is derived by dropping it), new drafts are created with the scope a multi-workspace instance requires, and the editor link printed by `put` is the workspace page `/w/<workspace>/document-template-editors/<uuid>` (printed only when the workspace is unambiguous)
 - Templates are identified by a single `id` and `version` (Wizard 5.0): `template.json` has `id` instead of `organizationId` + `templateId`, `allowedPackages` patterns have `id` instead of `orgId` + `kmId`, and commands take references `<id>:<version>` (e.g. `dsw-tdk get dsw.questionnaire-report:2.17.0`); a pre-5.0 `template.json` is still read and is rewritten in the new shape (`<organizationId>.<templateId>`), `dsw-tdk new` no longer asks for an organization ID, and `put` no longer reads the organization ID of the instance
 - `render` requires a complete document context of metamodel 19.0 (rejecting a partial one with the file, JSON path and problem), warns when its hash does not match, and fills `document` itself as the document worker does (template and format being rendered, a preview for `document: null`); `-l/--language` now sets `document.language`
 - The default `list` format prints the reference `{template.coordinates}` (`<id>:<version>`); `{template.id}` is now the id alone
-
-### Fixed
-
-- `options` of `allowedPackages` in `template.json` are no longer dropped when the TDK rewrites it
-- `metamodelVersion` `"18"` is accepted as `18.0`, as the server does
 
 ### Removed
 
 - `render` options `-D defaultAppTitleShort` and `-D defaultIllustrationsColor` (and their `DOCUMENT_CONTEXT_*` variables): Wizard 5.0 removed those context keys
 - `render` no longer fills `extras.questionnaire`, which the document worker no longer provides
 
+## [4.35.0]
+
+### Added
+
+- New `pot` command creating a POT file with translatable strings of the template project
+- New `render` command rendering a document from the local template project and a document context (JSON file), optionally with a PO file and project files, without any Wizard instance; rendering is done by `dsw-templating`, the same engine as the document worker uses, and only the files selected by `_tdk.files` are available to it, as on the server; the context gets the document worker's defaults (`config` service information and branding fallbacks, missing `extras`), which can be overridden with `-D NAME=VALUE` or the worker's `DOCUMENT_CONTEXT_*` environment variables; `--secret` / `--allow-requests` provide the `secrets` / `requests` globals and `--pandoc-filters` / `--pandoc-templates` the directories of the worker's Pandoc filters and templates
+- `all` extra (`pip install 'dsw-tdk[all]'`) with the optional dependencies of rendering steps (PDF, Excel, RDF, HTTP)
+- `language` field in `template.json` (prompted by `dsw-tdk new`, defaults to `en`)
+
+### Changed
+
+- Update to DT metamodel 18.3
+- Metamodel version handling is shared with `dsw-models` (now a dependency)
+- The `pot` command extracts messages with `dsw-templating` (now a dependency), the same code as the document worker, instead of a copy of it
+- The `template.json` written into a package is built and validated as the shared `DocumentTemplateBundle` from `dsw-models`, so the package shape has one definition; a template that does not match it is reported as a warning and still packaged, as before
+
+### Fixed
+
+- `options` of `allowedPackages` in `template.json` are no longer dropped when the TDK rewrites it
+- `metamodelVersion` `"18"` is accepted as `18.0`, as the server does
 
 ## [4.34.0]
 
@@ -663,7 +677,7 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 - `verify` for checking template metadata
 - `package` for creating an importable ZIP package from local project
 
-[Unreleased]: /../../compare/v4.34.0...main
+[Unreleased]: /../../compare/v5.1.0...main
 [2.8.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.0
 [2.8.1]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.1
 [2.9.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.9.0
@@ -781,3 +795,6 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 [4.32.0]: /../../tree/v4.32.0
 [4.33.0]: /../../tree/v4.33.0
 [4.34.0]: /../../tree/v4.34.0
+[4.35.0]: /../../tree/v4.35.0
+[5.0.0]: /../../tree/v5.0.0
+[5.1.0]: /../../tree/v5.1.0

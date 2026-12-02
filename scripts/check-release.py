@@ -10,9 +10,12 @@ produces ``0.0.0.post<N>.dev0+<sha>`` and publishes it happily. A shallow
 checkout (``actions/checkout`` defaults to ``fetch-depth: 1``) is exactly such
 a checkout. So before anything is uploaded to PyPI, assert that:
 
-1. the tag is a valid PEP 440 version once ``v`` is stripped, and
+1. the tag is a valid PEP 440 version once ``v`` is stripped,
 2. the tag actually points at HEAD in this checkout, so the version the build
-   backend derives is the version being released.
+   backend derives is the version being released, and
+3. every package changelog has a section for the version and nothing left under
+   ``[Unreleased]``. A release candidate needs the section of its final version
+   already, because the final tag goes on the same commit.
 
 Tags are written as ``v<version>`` and normalised per PEP 440, so the tag
 ``v4.33.0-rc.1`` corresponds to the package version ``4.33.0rc1``.
@@ -20,6 +23,7 @@ Tags are written as ``v<version>`` and normalised per PEP 440, so the tag
 Usage: check-release.py <tag>
 """
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -47,6 +51,19 @@ def git(*args: str) -> str | None:
     except (subprocess.CalledProcessError, OSError):
         return None
     return result.stdout.strip()
+
+
+def changelog_problems(version: str) -> list[str]:
+    problems = []
+    for path in sorted(ROOT.glob('packages/*/CHANGELOG.md')):
+        name = path.relative_to(ROOT)
+        text = path.read_text(encoding='utf-8')
+        if f'\n## [{version}]\n' not in text:
+            problems.append(f'{name} has no section [{version}]')
+        # Anything but whitespace between [Unreleased] and the next section
+        if not re.search(r'^## \[Unreleased\]\s+## \[', text, re.MULTILINE):
+            problems.append(f'{name} has no empty section [Unreleased]')
+    return problems
 
 
 def main() -> int:
@@ -94,6 +111,13 @@ def main() -> int:
         )
         return 1
     print(f'  OK    git describe --exact-match: {described}')
+
+    problems = changelog_problems(expected.base_version)
+    if problems:
+        for problem in problems:
+            print(f'::error::{problem}')
+        return 1
+    print(f'  OK    changelogs are ready for {expected.base_version}')
 
     print(f'Release tag "{tag}" ({expected}) is safe to build and publish')
     return 0
