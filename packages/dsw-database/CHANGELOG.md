@@ -7,15 +7,20 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+## [5.1.0]
+
+Released for version consistency with other Wizard tools.
+
+## [5.0.0]
+
 ### Added
 
-- `language` and `pot_file_ready` fields of `document_template` and a method to update the POT file flag
 - `DBMailTemplateLocale` (`mail_template_locale`) with `get_mail_template_locale` and
   `get_enabled_mail_template_locales` (Wizard 5.0 mail translations)
 
 ### Changed
 
-- Read the `project` table column `knowledge_model_package_uuid` (renamed in the backend)
 - Wizard 5.0 schema: `document` drops `project_replies_hash` and gains `context_hash`,
   `knowledge_model_editor_uuid` and `workspace_uuid`; `document_template` has the single `id`
   (instead of `organization_id` + `template_id`, `coordinates` is `<id>:<version>`), the
@@ -25,12 +30,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `DBLocale` has the Wizard 5.0 shape of the `locale` table (`code`, `name`, `pot_version`,
   `enabled`, `default_locale`, `official`, timestamps); `organization_id`, `locale_id`,
   `version` and the `id` property are gone
-
-### Removed
-
-- `fetch_tenant_limits` and `DBTenantLimits`: the document worker takes the storage limit from the command body instead of `tenant_limit_bundle`
-- `get_default_locale`: mails no longer fall back to the default UI locale, but to the default
-  mail template locale
 
 ### Fixed
 
@@ -50,6 +49,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `submission` table: `to_dict` (`extras.submissions`) failed on a submission without
   `created_at`, and missing references became the string `'None'`
 
+### Removed
+
+- `fetch_tenant_limits` and `DBTenantLimits`: the document worker takes the storage limit from the command body instead of `tenant_limit_bundle`
+- `get_default_locale`: mails no longer fall back to the default UI locale, but to the default
+  mail template locale
+
+## [4.35.0]
+
+### Added
+
+- `language` and `pot_file_ready` fields of `document_template` and a method to update the POT file flag
+
+### Changed
+
+- Read the `project` table column `knowledge_model_package_uuid` (renamed in the backend)
 
 ## [4.34.0]
 
@@ -471,7 +485,7 @@ Released for version consistency with other DSW tools.
 - Initiated this library from *dsw-data-seeder*, *dsw-document-worker*, and *dsw-mailer*
 
 
-[Unreleased]: /../../compare/v4.34.0...main
+[Unreleased]: /../../compare/v5.1.0...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -565,3 +579,6 @@ Released for version consistency with other DSW tools.
 [4.32.0]: /../../tree/v4.32.0
 [4.33.0]: /../../tree/v4.33.0
 [4.34.0]: /../../tree/v4.34.0
+[4.35.0]: /../../tree/v4.35.0
+[5.0.0]: /../../tree/v5.0.0
+[5.1.0]: /../../tree/v5.1.0

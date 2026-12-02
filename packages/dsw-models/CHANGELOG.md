@@ -7,24 +7,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-The package was rewritten; its previous, experimental API is not kept.
+
+## [5.1.0]
+
+Released for version consistency with other Wizard tools.
+
+## [5.0.0]
 
 ### Added
 
-- Wire models aligned with the server: knowledge model (flat, events, bundles), `template.json`
-  (local and packaged), project events, changes, replies, versions, files and reports, and the
-  document context
-- Strict or lenient handling of unknown keys (`dsw.models.strictness`)
-- Knowledge model graph with resolved references, reverse lookups and visitors
-- Nested knowledge model for authoring (`tree`) with conversions to and from the flat model
-- Knowledge model compiler, package chains, diff, decompile and squash
-- Knowledge model builder and semantic validation
-- Project content compilation, event squashing, reply walking, indications and metrics
-- Migrations of knowledge model bundles (metamodel 1–20) and best-effort `template.json` upgrades
-- Document context object model for templates, with Markdown helpers in the `rendering` extra
-- JSON Schema generation (`dsw.models.schemas`)
-- Example scripts (`examples/`): validating, building and diffing knowledge models, generating schemas
-- `language` field of `DocumentTemplateMetadata`
 - Single `id` of Wizard 5.0 for knowledge model bundles: packages are `id` + `version` with
   split `*PackageId` / `*PackageVersion` links, and pre-5.0 bundles are still read
   (`dsw.models.coordinate`)
@@ -40,7 +31,6 @@ The package was rewritten; its previous, experimental API is not kept.
 
 ### Changed
 
-- Supports Python 3.12 and newer
 - Document context metamodel 19.0 (WEP 24), `DOCUMENT_TEMPLATE_METAMODEL_VERSION` is `19.0`:
   - wire model: new `hash`, `workspace`, `knowledgeModelEditor` and `questionnaire` (replies,
     labels, phase, versions, files, report and language moved there from `project`); `project`
@@ -63,6 +53,30 @@ The package was rewritten; its previous, experimental API is not kept.
     `format`; `config.app_title_short` and `config.illustrations_color` are removed
   - `check_metamodel_version` requires major version 19
 
+## [4.35.0]
+
+The package was rewritten; its previous, experimental API is not kept.
+
+### Added
+
+- Wire models aligned with the server: knowledge model (flat, events, bundles), `template.json`
+  (local and packaged), project events, changes, replies, versions, files and reports, and the
+  document context
+- Strict or lenient handling of unknown keys (`dsw.models.strictness`)
+- Knowledge model graph with resolved references, reverse lookups and visitors
+- Nested knowledge model for authoring (`tree`) with conversions to and from the flat model
+- Knowledge model compiler, package chains, diff, decompile and squash
+- Knowledge model builder and semantic validation
+- Project content compilation, event squashing, reply walking, indications and metrics
+- Migrations of knowledge model bundles (metamodel 1–20) and best-effort `template.json` upgrades
+- Document context object model for templates, with Markdown helpers in the `rendering` extra
+- JSON Schema generation (`dsw.models.schemas`)
+- Example scripts (`examples/`): validating, building and diffing knowledge models, generating schemas
+- `language` field of `DocumentTemplateMetadata`
+
+### Changed
+
+- Supports Python 3.12 and newer
 
 ## [4.34.0]
 
@@ -389,7 +403,7 @@ Released for version consistency with other DSW tools.
 - Initial version of `dsw-models` package
 
 
-[Unreleased]: /../../compare/v4.34.0...main
+[Unreleased]: /../../compare/v5.1.0...main
 [3.20.0]: /../../tree/v3.20.0
 [3.20.1]: /../../tree/v3.20.1
 [3.20.2]: /../../tree/v3.20.2
@@ -470,3 +484,6 @@ Released for version consistency with other DSW tools.
 [4.32.0]: /../../tree/v4.32.0
 [4.33.0]: /../../tree/v4.33.0
 [4.34.0]: /../../tree/v4.34.0
+[4.35.0]: /../../tree/v4.35.0
+[5.0.0]: /../../tree/v5.0.0
+[5.1.0]: /../../tree/v5.1.0

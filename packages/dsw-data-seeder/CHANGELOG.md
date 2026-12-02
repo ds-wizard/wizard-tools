@@ -7,13 +7,22 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
 
-- Lambda handler reads its configuration from AWS AppConfig when `AWS_APP_CONFIG` is set (see `dsw-config`)
+## [5.1.0]
+
+Released for version consistency with other Wizard tools.
+
+## [5.0.0]
 
 ### Changed
 
 - Sentry events carry the same tags as the backend's: `component` is the persistent command component (`data_seeder`), and a command sets `function`, `tenantUuid`, `traceUuid` (the command UUID, the `traceId` of the logs), the user who created it, and its trace; the tenant is the one being seeded, `recipe_name` is `recipeName` and `command_uuid` / `tenant_uuid` are gone
+
+## [4.35.0]
+
+### Added
+
+- Lambda handler reads its configuration from AWS AppConfig when `AWS_APP_CONFIG` is set (see `dsw-config`)
 
 ## [4.34.0]
 
@@ -475,7 +484,7 @@ Released for version consistency with other DSW tools.
 - Initiated DSW Data Seeder project
 
 
-[Unreleased]: /../../compare/v4.34.0...main
+[Unreleased]: /../../compare/v5.1.0...main
 [3.10.0]: https://github.com/ds-wizard/data-seeder/tree/v3.10.0
 [3.11.0]: https://github.com/ds-wizard/data-seeder/tree/v3.11.0
 [3.12.0]: https://github.com/ds-wizard/data-seeder/tree/v3.12.0
@@ -574,3 +583,6 @@ Released for version consistency with other DSW tools.
 [4.32.0]: /../../tree/v4.32.0
 [4.33.0]: /../../tree/v4.33.0
 [4.34.0]: /../../tree/v4.34.0
+[4.35.0]: /../../tree/v4.35.0
+[5.0.0]: /../../tree/v5.0.0
+[5.1.0]: /../../tree/v5.1.0

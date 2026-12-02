@@ -7,11 +7,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+## [5.1.0]
+
+Released for version consistency with other Wizard tools.
+
+## [5.0.0]
+
 ### Changed
 
 - Clear `lambda_invoked` of a failed command that will be tried again, so the backend knows to invoke the worker again; a command out of attempts keeps it
 - Requires a database with the `lambda_invoked` column of `persistent_command`
 
+## [4.35.0]
+
+Released for version consistency with other Wizard tools.
 
 ## [4.34.0]
 
@@ -418,7 +428,7 @@ Released for version consistency with other DSW tools.
 - Initiated this library from *dsw-data-seeder*, *dsw-document-worker*, and *dsw-mailer*
 
 
-[Unreleased]: /../../compare/v4.34.0...main
+[Unreleased]: /../../compare/v5.1.0...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -511,3 +521,6 @@ Released for version consistency with other DSW tools.
 [4.32.0]: /../../tree/v4.32.0
 [4.33.0]: /../../tree/v4.33.0
 [4.34.0]: /../../tree/v4.34.0
+[4.35.0]: /../../tree/v4.35.0
+[5.0.0]: /../../tree/v5.0.0
+[5.1.0]: /../../tree/v5.1.0
