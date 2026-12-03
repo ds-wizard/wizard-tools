@@ -32,7 +32,7 @@ def as_5_0_export(legacy):
 def test_reference_bundle_round_trip(name):
     data = load_reference(name)
     bundle = load(KnowledgeModelBundle, data)
-    assert bundle.metamodel_version == 20
+    assert bundle.metamodel_version == 21
     exported = as_5_0_export(data)
     assert_same_json(exported, bundle.to_json_data())
     assert_same_json(exported, load(KnowledgeModelBundle, exported).to_json_data())

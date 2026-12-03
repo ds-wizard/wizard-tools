@@ -1,4 +1,4 @@
-"""Document context (metamodel 19.0) as the backend sends it.
+"""Document context (metamodel 19.1) as the backend sends it.
 
 The same shape is the body of the ``generateDocument`` persistent command (with ``document``) and
 the response of the document context endpoints (``document`` is ``null``). Exactly one of

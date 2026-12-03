@@ -4,6 +4,8 @@ import pathlib
 
 import pytest
 
+from dsw.models.knowledge_model.migrations import migrate_bundle
+
 
 FIXTURES_DIR = pathlib.Path(__file__).parent / 'fixtures'
 REFERENCE_DIR = FIXTURES_DIR / 'reference'
@@ -12,9 +14,14 @@ SYNTHETIC_DIR = FIXTURES_DIR / 'synthetic'
 REFERENCE_BUNDLES = sorted(path.name for path in REFERENCE_DIR.glob('*.km.gz'))
 
 
-def load_reference(name: str):
+def load_raw_reference(name: str):
     with gzip.open(REFERENCE_DIR / name, 'rt', encoding='utf-8') as file:
         return json.load(file)
+
+
+def load_reference(name: str):
+    """The bundle upgraded to the current metamodel version."""
+    return migrate_bundle(load_raw_reference(name))
 
 
 def load_synthetic(name: str):

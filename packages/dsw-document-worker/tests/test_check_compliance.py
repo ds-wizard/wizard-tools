@@ -20,7 +20,7 @@ def make_job(doc_context: dict, project_uuid: str | None = None, db=None) -> Job
     return job
 
 
-@pytest.mark.parametrize('version', ['19.0', '19', '19.4'])
+@pytest.mark.parametrize('version', ['19.0', '19', '19.1'])
 def test_current_metamodel_is_accepted(version):
     make_job({'metamodelVersion': version}).check_compliance()
 
@@ -28,6 +28,7 @@ def test_current_metamodel_is_accepted(version):
 @pytest.mark.parametrize(('version', 'shown'), [
     ('18.3', '18.3'),
     ('17', '17.0'),
+    ('19.2', '19.2'),
     ('20.0', '20.0'),
     (None, 'missing'),
     ('x.y', 'missing'),
@@ -38,7 +39,7 @@ def test_other_metamodel_asks_for_regeneration(version, shown):
         make_job(context).check_compliance()
     # exactly what ends up in the document's worker_log
     assert error.value.db_message() == (
-        f'Unsupported document context metamodel version {shown}, expected 19.x. '
+        f'Unsupported document context metamodel version {shown}, expected 19.0 to 19.1. '
         'Regenerate the document.')
     assert error.value.skip_reporting  # an expected condition, not a bug to report
 

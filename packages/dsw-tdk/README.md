@@ -62,12 +62,12 @@ For further information, visit our [documentation](https://docs.ds-wizard.org).
 -  `pot` = create a POT file with translatable strings of the local template project
 -  `get-context` = download the document context of a project (`--project UUID`, optionally `--event UUID`) or a knowledge model editor (`--km-editor UUID`), as the server sends it; it prints the ETag, which is the context's `hash`
 -  `generate-context` = generate plausible document contexts from a knowledge model: `--sample` (shipped with the TDK), `--km-bundle FILE`, `--km-package UUID` (from the server) or `--from FILE` (keeps its knowledge model, package, config and workspace); `--profile empty|minimal|typical|full|edge` (repeatable) sets how much is filled in, `--count N` the variants per profile, `--source project|km-editor` the kind of context, `--seed` makes the output reproducible and `-D KEY=VALUE` sets `config` values. With `--from`, `--mutate` perturbs the context at the rate of each profile and `--anonymize` replaces its personal data and free text with deterministic placeholders (both can be combined). Every generated context passes `validate-context`
--  `validate-context` = check document context files against the 19.0 schema and their own knowledge model (reply paths and values, files, labels, phase, version, hash); it prints errors and warnings and exits with `1` on any error, and `--fix-hash` rewrites a hash that does not match the content
+-  `validate-context` = check document context files against the 19.x schema and their own knowledge model (reply paths and values, files, labels, phase, version, hash); it prints errors and warnings and exits with `1` on any error, and `--fix-hash` rewrites a hash that does not match the content
 -  `render` = render documents from the local template project and document contexts (no DSW instance needed)
 
 ### Rendering documents locally
 
-`render` uses the same engine as the DSW document worker ([dsw-templating](../dsw-templating)). You need a document context (metamodel 19.0) as a JSON file, from `get-context` or `generate-context`:
+`render` uses the same engine as the DSW document worker ([dsw-templating](../dsw-templating)). You need a document context (metamodel 19.x) as a JSON file, from `get-context` or `generate-context`:
 
 ```shell script
 $ dsw-tdk render --context context.json --format "HTML Document" --output document.html
@@ -75,7 +75,7 @@ $ dsw-tdk render -c context.json -F "PDF Document" --po cs.po -l cs --project-fi
 ```
 
 - `--format` accepts the UUID or name of a format (it can be omitted if the template has only one)
-- The context must be a complete, valid 19.0 context; otherwise `render` fails with the file, the JSON path and the problem. A context whose `hash` does not match its content (edited by hand) is rendered with a warning
+- The context must be a complete, valid 19.x context; otherwise `render` fails with the file, the JSON path and the problem. A context whose `hash` does not match its content (edited by hand) is rendered with a warning
 - `render` fills `document` as the document worker would: `documentTemplate` (`id` and `version` from `template.json`) and `format` are always those being rendered (with a warning if the context names others); the rest is kept from the context, or, for `document: null`, is a preview named after the project or KM editor, without a language, created now
 - `-l/--language`, `--preview/--final`, `--event UUID` and `--document-name NAME` set `document.language` (and resets `document.locale`), `preview`, `eventUuid` and `name`
 - `--po` renders with translations from a PO file (e.g. a translated `dsw-tdk pot` output), in `document.language`; with `-l`, `document.locale` is filled for that language

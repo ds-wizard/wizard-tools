@@ -1,4 +1,4 @@
-"""Plausible document contexts (metamodel 19.0) for a knowledge model (`dsw-tdk generate-context`).
+"""Plausible document contexts (metamodel 19.1) for a knowledge model (`dsw-tdk generate-context`).
 
 Rules from WEP 24, Appendix D: only visible questions are answered (chapter questions, the
 follow-ups of the chosen answers and the item questions of each generated item), in two passes so
@@ -345,7 +345,8 @@ class _Generator:
     # replies
     def _reply(self, path: str, value: dict) -> None:
         self.replies[path] = {'value': value, 'createdBy': self._creator(),
-                              'createdAt': self.time(self.rng.randint(0, 100))}
+                              'createdAt': self.time(self.rng.randint(0, 100)),
+                              'provenance': None}
 
     def _answer_chapters(self) -> None:
         for chapter in self.km.chapters:

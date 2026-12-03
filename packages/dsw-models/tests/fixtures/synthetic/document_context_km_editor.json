@@ -1,6 +1,6 @@
 {
-  "metamodelVersion": "19.0",
-  "hash": "sha256:2373fe054e0937403afa3c2cc63c0c47bf86a9c743330d28cef92b0e93a2a33b",
+  "metamodelVersion": "19.1",
+  "hash": "sha256:3acbb298d08c95580994303b20a89485971cece10542eb3b2c80206911a2ad6b",
   "workspace": {
     "uuid": "90000000-0000-0000-0000-000000000001",
     "name": "Faculty of Science",
@@ -48,7 +48,8 @@
           "imageUrl": null,
           "affiliation": "Example University"
         },
-        "createdAt": "2026-09-14T10:00:00Z"
+        "createdAt": "2026-09-14T10:00:00Z",
+        "provenance": null
       },
       "00000000-0000-0000-0000-000000000101.00000000-0000-0000-0000-000000000201.00000000-0000-0000-0000-000000000301.00000000-0000-0000-0000-000000000208": {
         "value": {
@@ -56,7 +57,12 @@
           "value": "42"
         },
         "createdBy": null,
-        "createdAt": "2026-09-14T10:00:01Z"
+        "createdAt": "2026-09-14T10:00:01Z",
+        "provenance": {
+          "type": "PrefillProvenanceType",
+          "sourcePath": "00000000-0000-0000-0000-000000000101.00000000-0000-0000-0000-000000000205",
+          "integrationUuid": "00000000-0000-0000-0000-000000000701"
+        }
       },
       "00000000-0000-0000-0000-000000000101.00000000-0000-0000-0000-000000000203": {
         "value": {
@@ -67,7 +73,8 @@
           ]
         },
         "createdBy": null,
-        "createdAt": "2026-09-14T10:00:03Z"
+        "createdAt": "2026-09-14T10:00:03Z",
+        "provenance": null
       },
       "00000000-0000-0000-0000-000000000101.00000000-0000-0000-0000-000000000205": {
         "value": {
@@ -78,7 +85,8 @@
           }
         },
         "createdBy": null,
-        "createdAt": "2026-09-14T10:00:05Z"
+        "createdAt": "2026-09-14T10:00:05Z",
+        "provenance": null
       },
       "00000000-0000-0000-0000-000000000101.00000000-0000-0000-0000-000000000206": {
         "value": {
@@ -86,7 +94,8 @@
           "value": "50000000-0000-0000-0000-000000000001"
         },
         "createdBy": null,
-        "createdAt": "2026-09-14T10:00:06Z"
+        "createdAt": "2026-09-14T10:00:06Z",
+        "provenance": null
       },
       "00000000-0000-0000-0000-000000000101.00000000-0000-0000-0000-000000000203.50000000-0000-0000-0000-000000000001.00000000-0000-0000-0000-000000000204": {
         "value": {
@@ -94,7 +103,8 @@
           "value": "first item"
         },
         "createdBy": null,
-        "createdAt": "2026-09-14T10:01:00Z"
+        "createdAt": "2026-09-14T10:01:00Z",
+        "provenance": null
       },
       "00000000-0000-0000-0000-000000000101.00000000-0000-0000-0000-000000000203.50000000-0000-0000-0000-000000000002.00000000-0000-0000-0000-000000000204": {
         "value": {
@@ -102,7 +112,8 @@
           "value": "second item"
         },
         "createdBy": null,
-        "createdAt": "2026-09-14T10:01:01Z"
+        "createdAt": "2026-09-14T10:01:01Z",
+        "provenance": null
       }
     },
     "labels": {},
@@ -255,6 +266,7 @@
             "00000000-0000-0000-0000-000000000502",
             "00000000-0000-0000-0000-000000000503"
           ],
+          "prefill": null,
           "answerUuids": [
             "00000000-0000-0000-0000-000000000301",
             "00000000-0000-0000-0000-000000000302"
@@ -270,6 +282,7 @@
           "tagUuids": [],
           "expertUuids": [],
           "referenceUuids": [],
+          "prefill": null,
           "choiceUuids": [
             "00000000-0000-0000-0000-000000000601"
           ]
@@ -284,6 +297,7 @@
           "tagUuids": [],
           "expertUuids": [],
           "referenceUuids": [],
+          "prefill": null,
           "itemTemplateQuestionUuids": [
             "00000000-0000-0000-0000-000000000204"
           ]
@@ -298,6 +312,7 @@
           "tagUuids": [],
           "expertUuids": [],
           "referenceUuids": [],
+          "prefill": null,
           "valueType": "StringQuestionValueType",
           "validations": [
             {
@@ -366,6 +381,7 @@
           "tagUuids": [],
           "expertUuids": [],
           "referenceUuids": [],
+          "prefill": null,
           "integrationUuid": "00000000-0000-0000-0000-000000000701",
           "variables": {
             "domain": "biology"
@@ -381,6 +397,7 @@
           "tagUuids": [],
           "expertUuids": [],
           "referenceUuids": [],
+          "prefill": null,
           "listQuestionUuid": "00000000-0000-0000-0000-000000000203"
         },
         "00000000-0000-0000-0000-000000000207": {
@@ -393,6 +410,7 @@
           "tagUuids": [],
           "expertUuids": [],
           "referenceUuids": [],
+          "prefill": null,
           "maxSize": 1048576,
           "fileTypes": "application/pdf"
         },
@@ -406,6 +424,11 @@
           "tagUuids": [],
           "expertUuids": [],
           "referenceUuids": [],
+          "prefill": {
+            "sourceQuestionUuid": "00000000-0000-0000-0000-000000000205",
+            "template": "{{ item.name }}",
+            "integrationOnly": true
+          },
           "valueType": "NumberQuestionValueType",
           "validations": []
         }

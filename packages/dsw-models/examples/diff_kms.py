@@ -20,6 +20,7 @@ from dsw.models.knowledge_model.bundle import compile_bundle
 from dsw.models.knowledge_model.convert import prune_unreachable
 from dsw.models.knowledge_model.diff import diff
 from dsw.models.knowledge_model.events import EditEventField, Event
+from dsw.models.knowledge_model.migrations import migrate_bundle
 from dsw.models.knowledge_model.package import KnowledgeModelBundle
 from dsw.models.knowledge_model.squash import squash
 from dsw.models.knowledge_model.validation import location
@@ -52,7 +53,8 @@ def bundle_versions(path: pathlib.Path, old_reference: str,
                     new_reference: str | None) -> tuple[flat.KnowledgeModel, flat.KnowledgeModel]:
     opener = gzip.open if path.suffix == '.gz' else open
     with opener(path, 'rt', encoding='utf-8') as file:
-        bundle = load(KnowledgeModelBundle, json.load(file), unknown_keys=UnknownKeys.IGNORE)
+        bundle = load(KnowledgeModelBundle, migrate_bundle(json.load(file)),
+                      unknown_keys=UnknownKeys.IGNORE)
     # compiled knowledge models keep entities orphaned by deletions, as the server does; they
     # are not part of either version, so leave them out rather than diff them away
     return (prune_unreachable(compile_bundle(bundle, old_reference)),

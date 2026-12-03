@@ -46,7 +46,7 @@ def test_current_descriptors_gain_language_and_single_id(path):
     assert len(result.warnings) == 1
     assert 'written for the document context of 18.x' in result.warnings[0]
     assert result.changed
-    assert result.data == {**as_5_0_identity(data), 'metamodelVersion': '19.0', 'language': 'en'}
+    assert result.data == {**as_5_0_identity(data), 'metamodelVersion': '19.1', 'language': 'en'}
     metadata = load(DocumentTemplateMetadata, result.data)
     assert metadata.reference == f"{data['organizationId']}.{data['templateId']}:{data['version']}"
 
@@ -55,7 +55,7 @@ def test_v1_local_descriptor():
     result = migrate_template_json(V1_DESCRIPTOR)
     metadata = load(DocumentTemplateMetadata, result.data)
     assert metadata.reference == 'dsw.questionnaire-report:1.0.0'
-    assert metadata.metamodel_version == '19.0'
+    assert metadata.metamodel_version == '19.1'
     assert result.data['formats'][0] == {
         'uuid': 'd3e98eb6-344d-481f-8e37-6a67b6cd1ad2', 'name': 'HTML', 'icon': 'far fa-file-code',
         'steps': [{'name': 'jinja', 'options': {'template': 'src/default.html.j2'}}]}
@@ -92,7 +92,7 @@ def test_legacy_id_conflict_is_reported(extra, warning):
 
 
 @pytest.mark.parametrize(('version', 'message'), [
-    ('19.1', 'newer than supported'),
+    ('19.2', 'newer than supported'),
     ('20.0', 'newer than supported'),
     ('x', 'Invalid metamodel version'),
 ])

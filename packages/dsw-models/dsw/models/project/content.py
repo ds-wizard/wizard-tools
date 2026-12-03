@@ -10,8 +10,15 @@ from uuid import UUID
 import pydantic
 
 from ..common import BaseModel
-from .events import ClearReplyEvent, SetLabelsEvent, SetPhaseEvent, SetReplyEvent
-from .replies import Reply
+from .common import PATH_SEPARATOR
+from .events import (
+    ClearReplyEvent,
+    DeleteItemEvent,
+    SetLabelsEvent,
+    SetPhaseEvent,
+    SetReplyEvent,
+)
+from .replies import ItemListReplyValue, Reply
 
 
 if typing.TYPE_CHECKING:
@@ -36,7 +43,8 @@ def compile_project_events(
     for event in events:
         if isinstance(event, SetReplyEvent):
             content.replies[event.path] = Reply(
-                value=event.value, created_by=event.created_by, created_at=event.created_at)
+                value=event.value, created_by=event.created_by, created_at=event.created_at,
+                provenance=event.provenance)
         elif isinstance(event, ClearReplyEvent):
             content.replies.pop(event.path, None)
         elif isinstance(event, SetPhaseEvent):
@@ -46,6 +54,24 @@ def compile_project_events(
                 content.labels[event.path] = list(event.value)
             else:
                 content.labels.pop(event.path, None)
+        elif isinstance(event, DeleteItemEvent):
+            _delete_item(content, event)
         if until is not None and event.uuid == until:
             break
     return content
+
+
+def _delete_item(content: ProjectContent, event: DeleteItemEvent) -> None:
+    prefix = PATH_SEPARATOR.join((event.path, str(event.item_uuid), ''))
+    for entries in (content.replies, content.labels):
+        for path in [path for path in entries if path.startswith(prefix)]:
+            del entries[path]
+    reply = content.replies.get(event.path)
+    if reply is None:
+        return
+    value = reply.value
+    if isinstance(value, ItemListReplyValue):
+        value = ItemListReplyValue(value=[uuid for uuid in value.value if uuid != event.item_uuid])
+    content.replies[event.path] = Reply(
+        value=value, created_by=event.created_by, created_at=event.created_at,
+        provenance=event.provenance)

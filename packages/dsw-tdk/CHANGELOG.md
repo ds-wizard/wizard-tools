@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Document template metamodel 19.1 and knowledge model metamodel 21; generated contexts have
+  `prefill` and `provenance`
+
 
 ## [5.1.0]
 

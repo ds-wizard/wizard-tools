@@ -1,4 +1,4 @@
-"""`render` fills ``document`` of a 19.0 context (WEP 24, "render fills document").
+"""`render` fills ``document`` of a 19.x context (WEP 24, "render fills document").
 
 `get-context` and `generate-context` write ``document: null``; the document worker fills it from
 the document being generated. Locally there is no document, so it is made up from the template
@@ -47,7 +47,7 @@ class InvalidContextError(RuntimeError):
 
 
 def load_context(path: pathlib.Path) -> dict:
-    """Parse and validate a 19.0 context; partial contexts are rejected."""
+    """Parse and validate a 19.x context; partial contexts are rejected."""
     try:
         context = json.loads(path.read_text(encoding='utf-8'))
     except json.JSONDecodeError as e:
@@ -58,7 +58,7 @@ def load_context(path: pathlib.Path) -> dict:
         problems = '\n'.join(f'  {pointer(*error["loc"]) or "/"}: {error["msg"]}'
                              for error in e.errors())
         raise InvalidContextError(f'{path}: not a valid document context '
-                                  f'(metamodel 19.0):\n{problems}') from e
+                                  f'(metamodel 19.x):\n{problems}') from e
     return context
 
 

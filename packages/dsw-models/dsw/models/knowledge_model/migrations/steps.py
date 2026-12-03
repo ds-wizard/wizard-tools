@@ -381,8 +381,21 @@ def step_19(event: typing.Any, ctx: MigrationContext) -> list[typing.Any]:
     return [{**event, 'content': content}]
 
 
+# 20 → 21: prefill of questions
+def step_20(event: typing.Any, ctx: MigrationContext) -> list[typing.Any]:
+    if not isinstance(event, dict):
+        return [event]
+    content = event.get('content', {})
+    event_type = _event_type(content)
+    if event_type in ('AddQuestionEvent', 'EditQuestionEvent'):
+        prefill = None if event_type == 'AddQuestionEvent' else _unchanged()
+        event = {**event, 'content': {**content, 'prefill': prefill}}
+    return [event]
+
+
 STEPS: dict[int, Step] = {
     1: step_01, 2: step_02, 3: step_03, 4: step_noop, 5: step_noop, 6: step_06, 7: step_07,
     8: step_08, 9: step_09, 10: step_10, 11: step_11, 12: step_noop, 13: step_noop, 14: step_14,
     15: step_noop, 16: step_16, 17: step_17, 18: step_18, 19: step_19,
+    20: step_20,
 }

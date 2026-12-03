@@ -59,6 +59,8 @@ def build_synthetic() -> KnowledgeModelBuilder:
     chapter.file_question('File', uuid=u('207'), required_phase=u('a02'), max_size=1048576,
                           file_types='application/pdf')
     yes.value_question('Follow-up', uuid=u('208'), value_type='NumberQuestionValueType')
+    b.km.entities.questions[u('208')].prefill = common.QuestionPrefill(
+        source_question_uuid=u('205'), template='{{ item.name }}', integration_only=True)
     return b
 
 

@@ -15,7 +15,7 @@ import pydantic
 
 from ..common import Annotations, BaseModel
 from . import flat
-from .common import MetricMeasure, QuestionValidation, QuestionValueType
+from .common import MetricMeasure, QuestionPrefill, QuestionValidation, QuestionValueType
 
 
 class Entity(BaseModel):
@@ -52,6 +52,7 @@ class QuestionBase(Entity):
     tag_uuids: list[UUID] = pydantic.Field(default_factory=list)
     experts: list[Expert] = pydantic.Field(default_factory=list)
     references: list[Reference] = pydantic.Field(default_factory=list)
+    prefill: QuestionPrefill | None = None
 
 
 class Answer(Entity):

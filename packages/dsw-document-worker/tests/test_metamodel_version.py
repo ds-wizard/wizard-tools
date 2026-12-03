@@ -8,12 +8,14 @@ import pytest
 from dsw.models.document_context.graph import check_metamodel_version
 
 
-@pytest.mark.parametrize('version', ['19.0', '19', '19.9', '19.10'])
+@pytest.mark.parametrize('version', ['19.0', '19', '19.1'])
 def test_accepted(version):
     check_metamodel_version(version)
 
 
 @pytest.mark.parametrize(('version', 'message'), [
+    ('19.2', 'expected at most 1 minor version'),
+    ('19.10', 'expected at most 1 minor version'),
     ('18.3', 'expected major version 19'),
     ('17.9', 'expected major version 19'),
     ('20.0', 'expected major version 19'),

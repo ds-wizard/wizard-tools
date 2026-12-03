@@ -495,6 +495,8 @@ def convert_entity(entity: typing.Any, target_type: type) -> typing.Any:
     """Change the type of a question, reference or integration like the backend does."""
     if issubclass(target_type, flat.QuestionBase):
         data = {name: getattr(entity, name) for name in _QUESTION_SHARED_FIELDS}
+        if target_type not in (flat.ItemSelectQuestion, flat.FileQuestion):
+            data['prefill'] = entity.prefill  # the other two cannot be prefilled
         if target_type is flat.IntegrationQuestion:
             data['integration_uuid'] = NULL_UUID
         return target_type(uuid=entity.uuid, **data)

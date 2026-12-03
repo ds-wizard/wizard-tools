@@ -231,7 +231,8 @@ class Job:
             raise JobError(
                 job_id=self.doc_uuid,
                 msg=(f'Unsupported document context metamodel version {shown}, expected '
-                     f'{DOCUMENT_TEMPLATE_METAMODEL_VERSION.major}.x. Regenerate the document.'),
+                     f'{DOCUMENT_TEMPLATE_METAMODEL_VERSION.major}.0 to '
+                     f'{DOCUMENT_TEMPLATE_METAMODEL_VERSION}. Regenerate the document.'),
                 skip_reporting=True,
             ) from e
 

@@ -12,7 +12,7 @@ interactions:
     body:
       string: '{"builtAt":"2026-10-14T14:11:04Z","components":[{"builtAt":"2026-10-14T18:24:20Z","createdAt":"2026-10-14T16:58:40.476791Z","name":"Document
         Worker","updatedAt":"2026-10-14T17:25:03.455715Z","version":"update/fw5~87566ae"}],"metamodelVersions":[{"name":"Knowledge
-        Model","version":"20"},{"name":"Document Template","version":"19.0"}],"name":"Admin
+        Model","version":"20"},{"name":"Document Template","version":"19.1"}],"name":"Admin
         Server","version":"main~4e7d05995"}'
     headers:
       Access-Control-Allow-Credential:

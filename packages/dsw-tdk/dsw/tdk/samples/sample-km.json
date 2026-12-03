@@ -2,14 +2,14 @@
   "id": "tdk.sample",
   "name": "TDK Sample Knowledge Model",
   "version": "1.0.0",
-  "metamodelVersion": 20,
+  "metamodelVersion": 21,
   "packages": [
     {
       "id": "tdk.sample",
       "name": "TDK Sample Knowledge Model",
       "version": "1.0.0",
       "phase": "ReleasedKnowledgeModelPackagePhase",
-      "metamodelVersion": 20,
+      "metamodelVersion": 21,
       "description": "Covers every question and value type for generating document contexts",
       "readme": "",
       "license": "CC0-1.0",
@@ -50,6 +50,7 @@
             "tagUuids": [
               "6599f977-6d7f-517a-a3af-7852ec7f22a5"
             ],
+            "prefill": null,
             "questionType": "OptionsQuestion"
           },
           "createdAt": "2025-01-01T00:00:00Z"
@@ -89,6 +90,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "TextQuestionValueType",
             "validations": []
@@ -106,6 +108,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "OptionsQuestion"
           },
           "createdAt": "2025-01-01T00:00:00Z"
@@ -153,6 +156,7 @@
             "requiredPhaseUuid": "26f02d26-28f8-540c-a082-9c383423f80b",
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": []
@@ -228,6 +232,7 @@
             "tagUuids": [
               "989cfbb0-0feb-5ae0-a7c0-599d8e9abb85"
             ],
+            "prefill": null,
             "questionType": "MultiChoiceQuestion"
           },
           "createdAt": "2025-01-01T00:00:00Z"
@@ -287,6 +292,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "OptionsQuestion"
           },
           "createdAt": "2025-01-01T00:00:00Z"
@@ -327,6 +333,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": [
@@ -353,6 +360,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "TextQuestionValueType",
             "validations": []
@@ -370,6 +378,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "NumberQuestionValueType",
             "validations": [
@@ -396,6 +405,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "DateQuestionValueType",
             "validations": [
@@ -422,6 +432,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "DateTimeQuestionValueType",
             "validations": [
@@ -448,6 +459,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "TimeQuestionValueType",
             "validations": [
@@ -474,6 +486,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "EmailQuestionValueType",
             "validations": []
@@ -491,6 +504,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "UrlQuestionValueType",
             "validations": [
@@ -513,6 +527,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "ColorQuestionValueType",
             "validations": []
@@ -530,6 +545,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": [
@@ -551,6 +567,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": [
@@ -572,6 +589,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": [
@@ -594,6 +612,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": [
@@ -616,6 +635,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "IntegrationQuestion",
             "integrationUuid": "bec30123-6ae9-5625-b4e2-166539e2911f",
             "variables": {}
@@ -645,6 +665,7 @@
             "requiredPhaseUuid": "45f253b6-bfa1-5ecc-8bf5-7db804a5a7ee",
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ListQuestion"
           },
           "createdAt": "2025-01-01T00:00:00Z"
@@ -660,6 +681,7 @@
             "requiredPhaseUuid": "45f253b6-bfa1-5ecc-8bf5-7db804a5a7ee",
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": []
@@ -677,6 +699,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "NumberQuestionValueType",
             "validations": []
@@ -696,6 +719,7 @@
             "tagUuids": [
               "989cfbb0-0feb-5ae0-a7c0-599d8e9abb85"
             ],
+            "prefill": null,
             "questionType": "OptionsQuestion"
           },
           "createdAt": "2025-01-01T00:00:00Z"
@@ -737,6 +761,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "FileQuestion",
             "maxSize": 1000000,
             "fileTypes": "application/pdf"
@@ -754,6 +779,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ListQuestion"
           },
           "createdAt": "2025-01-01T00:00:00Z"
@@ -769,6 +795,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": []
@@ -786,6 +813,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ListQuestion"
           },
           "createdAt": "2025-01-01T00:00:00Z"
@@ -801,6 +829,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ValueQuestion",
             "valueType": "StringQuestionValueType",
             "validations": []
@@ -818,6 +847,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "ItemSelectQuestion",
             "listQuestionUuid": "c8a0722d-dd85-55aa-bd3e-84fceb37b715"
           },
@@ -834,6 +864,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "FileQuestion",
             "maxSize": 5000000,
             "fileTypes": "application/pdf, application/vnd.oasis.opendocument.text"
@@ -851,6 +882,7 @@
             "requiredPhaseUuid": null,
             "annotations": [],
             "tagUuids": [],
+            "prefill": null,
             "questionType": "FileQuestion",
             "maxSize": null,
             "fileTypes": null

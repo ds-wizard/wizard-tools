@@ -2,7 +2,7 @@ import copy
 from uuid import UUID
 
 import pytest
-from conftest import REFERENCE_BUNDLES, load_reference
+from conftest import REFERENCE_BUNDLES, load_raw_reference, load_reference
 
 from dsw.models.errors import MigrationError
 from dsw.models.knowledge_model import flat
@@ -65,9 +65,9 @@ def test_migrate_v1_bundle():
     snapshot = copy.deepcopy(bundle)
     migrated = migrate_bundle(bundle)
     assert bundle == snapshot  # input untouched
-    assert migrated['metamodelVersion'] == 20
+    assert migrated['metamodelVersion'] == 21
     package = migrated['packages'][0]
-    assert package['metamodelVersion'] == 20
+    assert package['metamodelVersion'] == 21
     assert all(set(event) == {'uuid', 'parentUuid', 'entityUuid', 'createdAt', 'content'}
                for event in package['events'])
     assert {event['createdAt'] for event in package['events']} == {'2018-01-01T12:00:00.5Z'}
@@ -160,7 +160,7 @@ def test_parent_package_id_fills_links():
 
 
 @pytest.mark.parametrize(('package', 'message'), [
-    ({'metamodelVersion': 21, 'createdAt': 'x', 'events': []}, 'only up to 20'),
+    ({'metamodelVersion': 22, 'createdAt': 'x', 'events': []}, 'only up to 21'),
     ({'metamodelVersion': 0, 'createdAt': '2020-01-01T00:00:00Z', 'events': []}, 'Unsupported metamodel version 0'),
     ({'metamodelVersion': 5, 'events': []}, 'no createdAt'),
     ({'createdAt': 'x', 'events': []}, 'no valid metamodelVersion'),
@@ -178,3 +178,24 @@ def test_current_bundles_are_unchanged(name):
         for link in ('previousPackageId', 'forkOfPackageId', 'mergeCheckpointPackageId'):
             original.setdefault(link, None)
         assert package == original
+
+
+def test_step_20_adds_prefill_to_questions():
+    def wrap(content):
+        return {'uuid': e(1), 'entityUuid': VALUE, 'content': content}
+
+    add = {'eventType': 'AddQuestionEvent', 'questionType': 'ValueQuestion'}
+    edit = {'eventType': 'EditQuestionEvent', 'questionType': 'IntegrationQuestion'}
+    assert steps.step_20(wrap(add), CTX) == [wrap({**add, 'prefill': None})]
+    assert steps.step_20(wrap(edit), CTX) == [wrap({**edit, 'prefill': {'changed': False}})]
+    for other in ({'eventType': 'AddChapterEvent'}, {'eventType': 'DeleteQuestionEvent'}):
+        assert steps.step_20(wrap(other), CTX) == [wrap(other)]
+
+
+@pytest.mark.parametrize('name', REFERENCE_BUNDLES)
+def test_v20_bundles_gain_empty_prefill(name):
+    raw = load_raw_reference(name)
+    assert raw['metamodelVersion'] == 20
+    km = compile_bundle(load(KnowledgeModelBundle, migrate_bundle(raw)))
+    assert km.entities.questions
+    assert all(question.prefill is None for question in km.entities.questions.values())

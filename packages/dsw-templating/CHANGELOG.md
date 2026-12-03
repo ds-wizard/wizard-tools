@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `prefill` of questions and `provenance` of replies in the document context (metamodel 19.1)
+
 
 ## [5.1.0]
 

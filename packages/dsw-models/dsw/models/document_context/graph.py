@@ -24,7 +24,7 @@ NULL_UUID = '00000000-0000-0000-0000-000000000000'
 
 
 def check_metamodel_version(metamodel_version: str):
-    """Accept the same major version and at least the current minor version."""
+    """Accept the same major version up to the current minor version."""
     current = DOCUMENT_TEMPLATE_METAMODEL_VERSION
     try:
         version = MetamodelVersion.parse(metamodel_version)
@@ -33,9 +33,9 @@ def check_metamodel_version(metamodel_version: str):
     if version.major != current.major:
         raise ValueError(f'Unsupported metamodel version: {metamodel_version} '
                          f'(expected major version {current.major})')
-    if version.minor < current.minor:
+    if version.minor > current.minor:
         raise ValueError(f'Unsupported metamodel version: {metamodel_version} '
-                         f'(expected at least {current.minor} minor version)')
+                         f'(expected at most {current.minor} minor version)')
 
 
 def render_markdown(md_text: str, sanitize: bool = True):
@@ -609,6 +609,24 @@ class Expert:
         )
 
 
+class ReplyProvenance:
+
+    def __init__(self, *, provenance_type: str, source_path: str, integration_uuid: str):
+        self.type = provenance_type
+        self.source_path = source_path
+        self.integration_uuid = integration_uuid
+
+    @staticmethod
+    def load(data: dict | None, **options):
+        if data is None:
+            return None
+        return ReplyProvenance(
+            provenance_type=data['type'],
+            source_path=data['sourcePath'],
+            integration_uuid=data['integrationUuid'],
+        )
+
+
 class Reply(abc.ABC):
 
     def __init__(self, *, path: str, created_at: datetime,
@@ -617,6 +635,7 @@ class Reply(abc.ABC):
         self.created_at = created_at
         self.created_by = created_by
         self.type = reply_type
+        self.provenance: ReplyProvenance | None = None
 
         self.question: Question | None = None
         self.fragments: list[str] = path.split('.')
@@ -1023,6 +1042,24 @@ class Choice:
         )
 
 
+class QuestionPrefill:
+
+    def __init__(self, *, source_question_uuid: str, template: str, integration_only: bool):
+        self.source_question_uuid = source_question_uuid
+        self.template = template
+        self.integration_only = integration_only
+
+    @staticmethod
+    def load(data: dict | None, **options):
+        if data is None:
+            return None
+        return QuestionPrefill(
+            source_question_uuid=data['sourceQuestionUuid'],
+            template=data['template'],
+            integration_only=data['integrationOnly'],
+        )
+
+
 class Question(abc.ABC):
 
     def __init__(self, *, uuid: str, q_type: str, title: str, text: str | None,
@@ -1038,6 +1075,7 @@ class Question(abc.ABC):
         self.expert_uuids = expert_uuids
         self.required_phase_uuid = required_phase_uuid
         self.annotations = annotations
+        self.prefill: QuestionPrefill | None = None
 
         self.is_required: bool | None = None
         self.parent: Chapter | ListQuestion | Answer | None = None
@@ -1562,7 +1600,9 @@ def _load_question(data: dict, **options):
     question_class = _QUESTION_TYPES.get(question_type)
     if question_class is None:
         raise ValueError(f'Unknown question type: {question_type}')
-    return question_class.load(data, **options)
+    question = question_class.load(data, **options)
+    question.prefill = QuestionPrefill.load(data.get('prefill'), **options)  # missing in 19.0
+    return question
 
 
 def _load_reference(data: dict, **options):
@@ -1586,7 +1626,9 @@ def _load_reply(path: str, data: dict, **options):
     reply_class = _REPLY_TYPES.get(reply_type)
     if reply_class is None:
         raise ValueError(f'Unknown reply type: {reply_type}')
-    return reply_class.load(path, data, **options)
+    reply = reply_class.load(path, data, **options)
+    reply.provenance = ReplyProvenance.load(data.get('provenance'), **options)  # missing in 19.0
+    return reply
 
 
 class KnowledgeModelEntities:
