@@ -10,7 +10,7 @@ from dsw.database.model import PersistentCommand
 from dsw.mailer.mailer import Mailer, MailerCommand
 from dsw.mailer.templates import TemplateRegistry
 
-from conftest import TENANT, mail_locale, po_bytes, ui_locale
+from conftest import TEMPLATES_DIR, TENANT, mail_locale, po_bytes, ui_locale
 
 
 def command(recipients: list[dict], **body) -> PersistentCommand:
@@ -106,6 +106,65 @@ def test_render_registry_template(tmp_path, tenant, context, template, path, sub
     assert 'Hello Jane' in message.plain_body
     assert 'Hello Jane' in message.html_body
     assert subject in message.subject
+
+
+@pytest.mark.parametrize(('days', 'expiry'), [(1, 'in 1 day.'), (14, 'in 14 days.')])
+def test_render_project_email_invitation(tmp_path, tenant, context, days, expiry):
+    # the parameters are those of the backend's mailer
+    templates = TemplateRegistry(cfg=types.SimpleNamespace(), workdir=context.app.workdir)
+    rq = requests_for(tmp_path, command(
+        [{'uuid': None, 'email': 'john@example.org'}], template='projectEmailInvitation',
+        parameters={'clientUrl': 'https://wizard.example.org', 'appTitle': None,
+                    'projectUuid': 'project-1', 'projectName': '<a href="x">P</a>',
+                    'ownerFirstName': 'Jane', 'ownerLastName': '<b>Doe</b>',
+                    'roleName': 'Editor', 'invitationHash': 'abc', 'expirationDays': days},
+    ))[0]
+    cfg = types.SimpleNamespace(name='Wizard', email='wizard@example.org')
+    message = templates.render(rq, cfg, gettext.NullTranslations())
+    link = 'https://wizard.example.org/project-invitations/abc'
+    assert message.subject == 'Wizard: Project Invitation'
+    assert link in message.plain_body
+    assert f'href="{link}"' in message.html_body
+    assert 'to the project "<a href="x">P</a>" with the role "Editor"' in message.plain_body
+    # what users enter is escaped in HTML
+    assert 'Jane &lt;b&gt;Doe&lt;/b&gt; has invited you' in message.html_body
+    assert '<strong>"&lt;a href=&#34;x&#34;&gt;P&lt;/a&gt;"</strong>' in message.html_body
+    assert '<strong>"Editor"</strong>' in message.html_body
+    for body in (message.plain_body, message.html_body):
+        assert f'The invitation expires {expiry}' in body
+        assert 'john@example.org' not in body
+
+
+ENTERED = '<i>R&D</i>'
+
+
+@pytest.mark.parametrize(('mode', 'template'), [
+    (path.parent.parent.name, path.parent.name)
+    for path in sorted(TEMPLATES_DIR.glob('*/*/message.json'))
+])
+def test_html_escapes_what_users_enter(tmp_path, tenant, context, mode, template):
+    templates = TemplateRegistry(cfg=types.SimpleNamespace(), workdir=context.app.workdir)
+    entered = dict.fromkeys(
+        ('userFirstName', 'inviteeFirstName', 'ownerFirstName', 'ownerLastName', 'projectName',
+         'roleName', 'tokenName', 'appTitle', 'supportEmail'), ENTERED)
+    notification = {
+        'projectUuid': 'p', 'projectName': ENTERED, 'path': ENTERED, 'commentThreadUuid': 't',
+        'questionTitle': ENTERED, 'text': 'R&D <img src=x onerror=alert(1) ',
+        'assignedBy': {'firstName': ENTERED, 'lastName': ENTERED},
+        'resolved': False, 'private': False,
+    }
+    rq = requests_for(tmp_path, command(
+        [recipient(None)], mode=mode, template=template,
+        parameters={**entered, 'clientUrl': 'https://wizard.example.org', 'expirationDays': 14,
+                    'tokenExpiresAt': '2026-12-03T12:00:00Z', 'notifications': [notification]},
+    ))[0]
+    cfg = types.SimpleNamespace(name='Wizard', email='wizard@example.org')
+    message = templates.render(rq, cfg, gettext.NullTranslations())
+    assert '&lt;i&gt;R&amp;D&lt;/i&gt;' in message.html_body
+    assert '<i>R' not in message.html_body
+    assert '<img src=x' not in message.html_body
+    assert '&amp;amp;' not in message.html_body
+    assert '&amp;lt;' not in message.html_body
 
 
 def test_no_recipients(tmp_path, tenant):
