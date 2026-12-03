@@ -11,7 +11,7 @@ import pydantic
 
 from ..common import BaseModel, Timestamp, UserSuggestion
 from .common import PATH_SEPARATOR
-from .replies import ReplyValue
+from .replies import ProjectEventProvenance, ReplyValue
 
 
 class ProjectEventBase(BaseModel):
@@ -32,20 +32,33 @@ class PathEventBase(ProjectEventBase):
 class SetReplyEvent(PathEventBase):
     type: typing.Literal['SetReplyEvent'] = 'SetReplyEvent'
     value: ReplyValue
+    provenance: ProjectEventProvenance | None = None
 
 
 class ClearReplyEvent(PathEventBase):
     type: typing.Literal['ClearReplyEvent'] = 'ClearReplyEvent'
+    provenance: ProjectEventProvenance | None = None
 
 
 class SetPhaseEvent(ProjectEventBase):
     type: typing.Literal['SetPhaseEvent'] = 'SetPhaseEvent'
     phase_uuid: UUID | None = None
+    provenance: ProjectEventProvenance | None = None
 
 
 class SetLabelsEvent(PathEventBase):
     type: typing.Literal['SetLabelsEvent'] = 'SetLabelsEvent'
     value: list[UUID]
+    provenance: ProjectEventProvenance | None = None
+
+
+class DeleteItemEvent(PathEventBase):
+    """Removes an item of the list question at ``path`` with everything answered in it."""
+
+    type: typing.Literal['DeleteItemEvent'] = 'DeleteItemEvent'
+    item_uuid: UUID
+    item_title: str | None = None
+    provenance: ProjectEventProvenance | None = None
 
 
 class ResolveCommentThreadEvent(PathEventBase):
@@ -96,7 +109,7 @@ class DeleteCommentEvent(PathEventBase):
 
 #: Events that change project content; the only ones the backend stores.
 ProjectEvent = typing.Annotated[
-    SetReplyEvent | ClearReplyEvent | SetPhaseEvent | SetLabelsEvent,
+    SetReplyEvent | ClearReplyEvent | SetPhaseEvent | SetLabelsEvent | DeleteItemEvent,
     pydantic.Field(discriminator='type'),
 ]
 
@@ -106,6 +119,7 @@ AnyProjectEvent = typing.Annotated[
     | ClearReplyEvent
     | SetPhaseEvent
     | SetLabelsEvent
+    | DeleteItemEvent
     | ResolveCommentThreadEvent
     | ReopenCommentThreadEvent
     | AssignCommentThreadEvent

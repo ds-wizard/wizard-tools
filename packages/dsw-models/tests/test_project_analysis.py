@@ -154,3 +154,36 @@ def test_report_options_question_with_unexpected_reply_counts_twice():
     answers = {f'{chapter.uuid}.{options.uuid}': _reply(replies.StringReplyValue(value='x'))}
     _, answered = generate_report(km, answers).total_report.indications
     assert (answered.answered_questions, answered.unanswered_questions) == (1, 1)
+
+
+# prefill
+PROVENANCE = replies.PrefillProvenance(source_path='c.person', integration_uuid=UUID(int=9))
+
+
+def test_manual_answer_drops_provenance():
+    prefilled = set_reply('c.q', 'Jane').model_copy(update={'provenance': PROVENANCE})
+    assert compile_project_events([prefilled]).replies['c.q'].provenance == PROVENANCE
+    assert compile_project_events([prefilled, set_reply('c.q', 'X')]).replies['c.q'].provenance is None
+
+
+def test_delete_item_removes_everything_in_it():
+    kept, deleted = UUID(int=1), UUID(int=2)
+    label = UUID(int=3)
+    stream = [
+        events.SetReplyEvent(uuid=_ids(), path='c.l', created_at=at(0), created_by=JANE,
+                             value=replies.ItemListReplyValue(value=[kept, deleted])),
+        set_reply(f'c.l.{kept}.q', 'kept'),
+        set_reply(f'c.l.{deleted}.q', 'deleted'),
+        events.SetLabelsEvent(uuid=_ids(), path=f'c.l.{kept}.q', value=[label], created_at=at(1)),
+        events.SetLabelsEvent(uuid=_ids(), path=f'c.l.{deleted}.q', value=[label], created_at=at(1)),
+        events.DeleteItemEvent(uuid=_ids(), path='c.l', item_uuid=deleted, created_at=at(2),
+                               created_by=JOHN, provenance=PROVENANCE),
+    ]
+    content = compile_project_events(stream)
+    assert set(content.replies) == {'c.l', f'c.l.{kept}.q'}
+    assert set(content.labels) == {f'c.l.{kept}.q'}
+    items = content.replies['c.l']
+    assert items.value.value == [kept]
+    assert (items.created_by, items.created_at, items.provenance) == (JOHN, at(2), PROVENANCE)
+    # an item of a list without a reply
+    assert compile_project_events(stream[-1:]).replies == {}

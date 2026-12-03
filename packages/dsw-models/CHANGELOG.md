@@ -7,6 +7,23 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Knowledge model metamodel 21: optional `prefill` of questions (`QuestionPrefill`) in the flat
+  model, tree, events, compiler, squash and diff, `prefill_source` in the graph, and the
+  migration from 20
+- Provenance of project events and replies (`PrefillProvenance`)
+- `DeleteItemEvent` in project events, changes and compiled project content
+- `Question.prefill` and `Reply.provenance` in the document context object model
+
+### Changed
+
+- `KM_METAMODEL_VERSION` is `21`: bundles of version 20 have to be upgraded with `migrate_bundle`
+  before they are loaded
+- `DOCUMENT_TEMPLATE_METAMODEL_VERSION` is `19.1`
+- `check_metamodel_version` accepts every minor version up to the current one, so contexts made
+  before an upgrade still render, and rejects newer ones
+
 
 ## [5.1.0]
 

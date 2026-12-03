@@ -15,6 +15,16 @@ class MetricMeasure(BaseModel):
     weight: float
 
 
+class QuestionPrefill(BaseModel):
+    """The question is prefilled from the item picked in the source question."""
+
+    source_question_uuid: UUID
+    #: Jinja template, its only variable is ``item``
+    template: str
+    #: read-only in the questionnaire, always follows its source
+    integration_only: bool
+
+
 QuestionValueType = typing.Literal[
     'StringQuestionValueType',
     'NumberQuestionValueType',

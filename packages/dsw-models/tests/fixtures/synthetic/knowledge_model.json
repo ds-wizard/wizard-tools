@@ -39,6 +39,7 @@
           "00000000-0000-0000-0000-000000000502",
           "00000000-0000-0000-0000-000000000503"
         ],
+        "prefill": null,
         "answerUuids": ["00000000-0000-0000-0000-000000000301", "00000000-0000-0000-0000-000000000302"]
       },
       "00000000-0000-0000-0000-000000000202": {
@@ -51,6 +52,7 @@
         "tagUuids": [],
         "expertUuids": [],
         "referenceUuids": [],
+        "prefill": null,
         "choiceUuids": ["00000000-0000-0000-0000-000000000601"]
       },
       "00000000-0000-0000-0000-000000000203": {
@@ -63,6 +65,7 @@
         "tagUuids": [],
         "expertUuids": [],
         "referenceUuids": [],
+        "prefill": null,
         "itemTemplateQuestionUuids": ["00000000-0000-0000-0000-000000000204"]
       },
       "00000000-0000-0000-0000-000000000204": {
@@ -75,6 +78,7 @@
         "tagUuids": [],
         "expertUuids": [],
         "referenceUuids": [],
+        "prefill": null,
         "valueType": "StringQuestionValueType",
         "validations": [
           {"type": "MinLengthQuestionValidation", "value": 1},
@@ -103,6 +107,7 @@
         "tagUuids": [],
         "expertUuids": [],
         "referenceUuids": [],
+        "prefill": null,
         "integrationUuid": "00000000-0000-0000-0000-000000000701",
         "variables": {"domain": "biology"}
       },
@@ -116,6 +121,7 @@
         "tagUuids": [],
         "expertUuids": [],
         "referenceUuids": [],
+        "prefill": null,
         "listQuestionUuid": "00000000-0000-0000-0000-000000000203"
       },
       "00000000-0000-0000-0000-000000000207": {
@@ -128,6 +134,7 @@
         "tagUuids": [],
         "expertUuids": [],
         "referenceUuids": [],
+        "prefill": null,
         "maxSize": 1048576,
         "fileTypes": "application/pdf"
       },
@@ -141,6 +148,11 @@
         "tagUuids": [],
         "expertUuids": [],
         "referenceUuids": [],
+        "prefill": {
+          "sourceQuestionUuid": "00000000-0000-0000-0000-000000000205",
+          "template": "{{ item.name }}",
+          "integrationOnly": true
+        },
         "valueType": "NumberQuestionValueType",
         "validations": []
       }

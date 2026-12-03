@@ -11,6 +11,7 @@ Version   Change
 17.0      ``metamodelVersion`` became a ``"major.minor"`` string
 18.3      ``language`` added (default ``"en"``)
 19.0      no descriptor change (single ``id``, see below); the document context was restructured
+19.1      no descriptor change; questions have ``prefill`` and replies ``provenance`` in the context
 ========  =============================================================================
 
 Whatever the version, the identity is upgraded to the single ``id`` of Wizard 5.0, as the

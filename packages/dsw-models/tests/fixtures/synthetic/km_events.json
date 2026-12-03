@@ -11,7 +11,8 @@
       "text": null,
       "requiredPhaseUuid": null,
       "annotations": [],
-      "tagUuids": []
+      "tagUuids": [],
+      "prefill": null
     }
   },
   {
@@ -27,6 +28,7 @@
       "requiredPhaseUuid": null,
       "annotations": [],
       "tagUuids": [],
+      "prefill": null,
       "listQuestionUuid": null
     }
   },
@@ -43,6 +45,7 @@
       "requiredPhaseUuid": null,
       "annotations": [],
       "tagUuids": [],
+      "prefill": null,
       "maxSize": null,
       "fileTypes": null
     }

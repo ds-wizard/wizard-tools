@@ -7,7 +7,13 @@ from uuid import UUID
 import pydantic
 
 from ..common import Annotations, BaseModel, JsonValue, KeyValue
-from .common import MetricMeasure, QuestionValidation, QuestionValueType, TypeHintExchange
+from .common import (
+    MetricMeasure,
+    QuestionPrefill,
+    QuestionValidation,
+    QuestionValueType,
+    TypeHintExchange,
+)
 
 
 class Entity(BaseModel):
@@ -28,6 +34,7 @@ class QuestionBase(Entity):
     tag_uuids: list[UUID] = pydantic.Field(default_factory=list)
     expert_uuids: list[UUID] = pydantic.Field(default_factory=list)
     reference_uuids: list[UUID] = pydantic.Field(default_factory=list)
+    prefill: QuestionPrefill | None = None
 
 
 class OptionsQuestion(QuestionBase):

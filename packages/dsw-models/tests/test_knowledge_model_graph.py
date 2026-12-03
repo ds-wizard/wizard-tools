@@ -183,7 +183,19 @@ def test_generated_models_are_consistent(tree_km):
     km = convert.tree_to_flat(tree_km, uuid_factory=deterministic_uuids())
     assert convert.tree_to_flat(convert.flat_to_tree(km)) == km
     km_graph = convert.flat_to_graph(km)
-    assert km_graph.dangling == []
+    assert {d.field for d in km_graph.dangling} <= {'prefill'}  # random sources
     assert km_graph.shared == []
     assert km_graph.unreachable == []
     assert len(list(visitor.iter_nodes(km_graph))) == len(km_graph)
+
+
+def test_prefill_source():
+    data = load_synthetic('knowledge_model.json')
+    prefilled = '00000000-0000-0000-0000-000000000208'
+    km = graph.KnowledgeModel(load(flat.KnowledgeModel, data))
+    assert km[UUID(prefilled)].prefill_source is km[UUID('00000000-0000-0000-0000-000000000205')]
+    assert km.dangling == []
+    data['entities']['questions'][prefilled]['prefill']['sourceQuestionUuid'] = str(UUID(int=99))
+    km = graph.KnowledgeModel(load(flat.KnowledgeModel, data))
+    assert km[UUID(prefilled)].prefill_source is None
+    assert [(d.field, d.target_uuid) for d in km.dangling] == [('prefill', UUID(int=99))]

@@ -73,10 +73,22 @@ ReplyValue = typing.Annotated[
 ]
 
 
+class PrefillProvenance(BaseModel):
+    type: typing.Literal['PrefillProvenanceType'] = 'PrefillProvenanceType'
+    #: path of the originating integration question
+    source_path: str
+    integration_uuid: UUID
+
+
+#: Where a project event comes from; the backend plans more variants.
+ProjectEventProvenance = PrefillProvenance
+
+
 class Reply(BaseModel):
     value: ReplyValue
     created_by: UserSuggestion | None = None
     created_at: Timestamp
+    provenance: ProjectEventProvenance | None = None
 
 
 Replies = dict[str, Reply]

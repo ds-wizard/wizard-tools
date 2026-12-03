@@ -1,6 +1,6 @@
 # Document Context
 
-This document describes the document context (metamodel **19.0**) that the document worker provides to Jinja templates. The raw JSON is available as `ctx`; the object model described here is created like this:
+This document describes the document context (metamodel **19.1**) that the document worker provides to Jinja templates. The raw JSON is available as `ctx`; the object model described here is created like this:
 
 ```jinja
 {%- set x = ctx|to_context_obj -%}
@@ -320,6 +320,7 @@ Superclass with common attributes for all types of questions. You always get a m
 * `tags` (`list[`[`Tag`](#tag)`]`)
 * `parent` (`Union[`[`Chapter`](#chapter)`,`[`ListQuestion`](#listquestion)`,`[`Answer`](#answer)`]`)
 * `annotations` (`dict[str,str]`)
+* `prefill` (`Optional[`[`QuestionPrefill`](#questionprefill)`]`) - since 19.1
 
 Aliases:
 
@@ -327,6 +328,14 @@ Aliases:
 * `resource_page_references` (`list[`[`ResourcePageReference`](#resourcepagereference)`]`)
 
 :bulb: Parent of a question can be of multiple kinds, you may use the `of_type` test to check what it is if needed.
+
+##### QuestionPrefill
+
+How the question is prefilled from the item picked in an integration question.
+
+* `source_question_uuid` (`str`)
+* `template` (`str`) - Jinja template over the picked `item`
+* `integration_only` (`bool`) - the question can be answered only from the integration
 
 ##### ValueQuestion
 
@@ -478,6 +487,13 @@ Superclass with common attributes for all types of replies. You always get a mor
 * `created_at` (`datetime`)
 * `created_by` ([`SimpleAuthor`](#simpleauthor))
 * `question` ([`Question`](#question)) - you can assume more specific type of `Question` based on a type of `Reply`
+* `provenance` (`Optional[`[`ReplyProvenance`](#replyprovenance)`]`) - where the reply comes from, `None` when it was answered by hand; since 19.1
+
+#### ReplyProvenance
+
+* `type` (`str`) - `PrefillProvenanceType`, more types may be added
+* `source_path` (`str`) - path of the reply to the originating integration question
+* `integration_uuid` (`str`)
 
 #### AnswerReply
 
@@ -545,4 +561,4 @@ Aliases:
 * The variable `ctx` is the raw JSON document context; its shape is the `DocumentContext` model in [`dsw-models`](../../dsw-models/dsw/models/document_context/wire.py).
 * If you think that something useful is missing in the context or its documentation, please let us know.
 
-This document has been last revised for **document context metamodel 19.0**.
+This document has been last revised for **document context metamodel 19.1**.

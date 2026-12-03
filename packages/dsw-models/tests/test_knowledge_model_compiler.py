@@ -14,7 +14,8 @@ from dsw.models.knowledge_model.bundle import (
     events_of_chain,
     package_chain,
 )
-from dsw.models.knowledge_model.compiler import compile_events
+from dsw.models.knowledge_model.common import QuestionPrefill
+from dsw.models.knowledge_model.compiler import compile_events, convert_entity
 from dsw.models.knowledge_model.package import KnowledgeModelBundle
 from dsw.models.strictness import load
 
@@ -375,3 +376,11 @@ def test_package_chain():
     bundle.packages = bundle.packages[1:]
     with pytest.raises(PackageChainError, match='not in the bundle'):
         package_chain(bundle)
+
+
+def test_prefill_survives_type_changes_except_to_unsupported_targets():
+    prefill = QuestionPrefill(source_question_uuid=u(31), template='{{ item.x }}', integration_only=False)
+    question = flat.ValueQuestion(uuid=u(30), title='Q', prefill=prefill)
+    assert convert_entity(question, flat.ListQuestion).prefill == prefill
+    assert convert_entity(question, flat.ItemSelectQuestion).prefill is None
+    assert convert_entity(question, flat.FileQuestion).prefill is None

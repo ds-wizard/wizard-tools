@@ -872,7 +872,7 @@ def _print_render_failure(message: str):
 
 
 @main.command(help='Render documents from the local template and document contexts (metamodel '
-                   '19.0). With more than one context or format, every combination is rendered '
+                   '19.x). With more than one context or format, every combination is rendered '
                    'into the output directory, with a summary.json.',
               name='render')
 @click.argument('TEMPLATE-DIR', type=DIR_TYPE, default=CURRENT_DIR, required=False)

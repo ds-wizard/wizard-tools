@@ -518,7 +518,7 @@ class TDKCore:
 
     def _prepare_context(self, context_file: pathlib.Path, format_spec: Format,
                          options: DocumentOptions) -> dict:
-        """The valid 19.0 context of the file, with its ``document`` filled."""
+        """The valid 19.x context of the file, with its ``document`` filled."""
         self.logger.debug('Loading document context: %s', context_file.as_posix())
         context = load_context(context_file)
         expected = compute_context_hash(context)

@@ -138,7 +138,7 @@ class Chapter(Node):
 
 
 class Question(Node):
-    __slots__ = ('experts', 'references', 'required_phase', 'tags')
+    __slots__ = ('experts', 'prefill_source', 'references', 'required_phase', 'tags')
     kind = 'question'
     entity: flat.QuestionBase
 
@@ -150,6 +150,9 @@ class Question(Node):
             'expertUuids', self.entity.expert_uuids, Expert)
         self.references: list[Reference] = self._resolve(
             'referenceUuids', self.entity.reference_uuids, Reference)
+        prefill = self.entity.prefill
+        self.prefill_source: Question | None = self._resolve_optional(
+            'prefill', prefill.source_question_uuid if prefill else None, Question)
 
     @property
     def question_type(self) -> str:

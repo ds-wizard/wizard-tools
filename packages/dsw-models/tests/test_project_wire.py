@@ -18,7 +18,7 @@ def _dump(adapter, value):
 def test_all_events_round_trip():
     data = load_synthetic('project_events.json')
     parsed = ANY_EVENTS.validate_python(data)
-    assert len({type(event) for event in parsed}) == 11
+    assert len({type(event) for event in parsed}) == 12
     assert_same_json(data, _dump(ANY_EVENTS, parsed))
 
 

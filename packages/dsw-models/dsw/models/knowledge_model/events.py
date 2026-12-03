@@ -7,7 +7,13 @@ from uuid import UUID
 import pydantic
 
 from ..common import Annotations, BaseModel, JsonValue, KeyValue, Timestamp
-from .common import MetricMeasure, QuestionValidation, QuestionValueType, TypeHintExchange
+from .common import (
+    MetricMeasure,
+    QuestionPrefill,
+    QuestionValidation,
+    QuestionValueType,
+    TypeHintExchange,
+)
 
 
 class EditEventField[T](BaseModel):
@@ -116,6 +122,7 @@ class AddQuestionEventContentBase(EventContent):
     required_phase_uuid: UUID | None = None
     annotations: Annotations
     tag_uuids: list[UUID]
+    prefill: QuestionPrefill | None = None
 
 
 class AddOptionsQuestionEventContent(AddQuestionEventContentBase):
@@ -174,6 +181,7 @@ class EditQuestionEventContentBase(EventContent):
     tag_uuids: EditEventField[list[UUID]]
     expert_uuids: EditEventField[list[UUID]]
     reference_uuids: EditEventField[list[UUID]]
+    prefill: EditEventField[QuestionPrefill | None]
 
 
 class EditOptionsQuestionEventContent(EditQuestionEventContentBase):

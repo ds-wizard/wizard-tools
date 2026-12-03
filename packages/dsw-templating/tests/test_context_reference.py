@@ -14,6 +14,7 @@ import uuid
 from dsw.templating.filters import to_context_obj
 from dsw.models.knowledge_model import graph as km_graph
 from dsw.models.knowledge_model.bundle import compile_bundle
+from dsw.models.knowledge_model.migrations import migrate_bundle
 from dsw.models.knowledge_model.package import KnowledgeModelBundle
 from dsw.models.project.report import generate_report
 from dsw.models.strictness import load
@@ -43,7 +44,7 @@ def generated_context() -> dict:
     """The synthetic context with the compiled Czech NRP knowledge model and replies to every question."""
     base = json.loads(SYNTHETIC_CONTEXT.read_text(encoding='utf-8'))
     with gzip.open(REFERENCE_BUNDLE, 'rt', encoding='utf-8') as file:
-        km = compile_bundle(load(KnowledgeModelBundle, json.load(file)))
+        km = compile_bundle(load(KnowledgeModelBundle, migrate_bundle(json.load(file))))
     graph = km_graph.KnowledgeModel(km)
     file_uuid = base['questionnaire']['files'][0]['uuid']
     counter = iter(range(1, 1_000_000))
@@ -104,7 +105,7 @@ def generated_context() -> dict:
     questionnaire['report'] = {key: report[key]
                                for key in ('totalReport', 'chapterReports', 'chapters', 'metrics')}
     ctx['hash'] = compute_context_hash(ctx)
-    load(WireDocumentContext, ctx)  # still a valid 19.0 context
+    load(WireDocumentContext, ctx)  # still a valid 19.x context
     return ctx
 
 

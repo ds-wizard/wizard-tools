@@ -7,7 +7,7 @@ from uuid import UUID
 import pydantic
 
 from ..common import BaseModel, UserSuggestion
-from .replies import ReplyValue
+from .replies import ProjectEventProvenance, ReplyValue
 
 
 class ChangeBase(BaseModel):
@@ -22,20 +22,33 @@ class PathChangeBase(ChangeBase):
 class SetReplyEvent(PathChangeBase):
     type: typing.Literal['SetReplyEvent'] = 'SetReplyEvent'
     value: ReplyValue
+    provenance: ProjectEventProvenance | None = None
 
 
 class ClearReplyEvent(PathChangeBase):
     type: typing.Literal['ClearReplyEvent'] = 'ClearReplyEvent'
+    provenance: ProjectEventProvenance | None = None
 
 
 class SetPhaseEvent(ChangeBase):
     type: typing.Literal['SetPhaseEvent'] = 'SetPhaseEvent'
     phase_uuid: UUID | None = None
+    provenance: ProjectEventProvenance | None = None
 
 
 class SetLabelsEvent(PathChangeBase):
     type: typing.Literal['SetLabelsEvent'] = 'SetLabelsEvent'
     value: list[UUID]
+    provenance: ProjectEventProvenance | None = None
+
+
+class DeleteItemEvent(PathChangeBase):
+    """Removes an item of the list question at ``path`` with everything answered in it."""
+
+    type: typing.Literal['DeleteItemEvent'] = 'DeleteItemEvent'
+    item_uuid: UUID
+    item_title: str | None = None
+    provenance: ProjectEventProvenance | None = None
 
 
 class ResolveCommentThreadEvent(PathChangeBase):
@@ -94,6 +107,7 @@ ProjectEventChange = typing.Annotated[
     | ClearReplyEvent
     | SetPhaseEvent
     | SetLabelsEvent
+    | DeleteItemEvent
     | ResolveCommentThreadEvent
     | ReopenCommentThreadEvent
     | AssignCommentThreadEvent

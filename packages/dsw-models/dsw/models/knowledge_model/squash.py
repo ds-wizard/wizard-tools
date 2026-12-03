@@ -42,7 +42,8 @@ class _Rules(typing.NamedTuple):
     reorder: typing.Literal['never', 'same_entity', 'always']
 
 
-_QUESTION_BLOCKING = ('required_phase_uuid', 'tag_uuids', 'expert_uuids', 'reference_uuids')
+_QUESTION_BLOCKING = ('required_phase_uuid', 'tag_uuids', 'expert_uuids', 'reference_uuids',
+                      'prefill')
 _QUESTION_SAME_ENTITY = ('tag_uuids', 'expert_uuids', 'reference_uuids')
 _NONE: frozenset[str] = frozenset()
 

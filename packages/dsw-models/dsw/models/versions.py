@@ -31,5 +31,5 @@ class MetamodelVersion(typing.NamedTuple):
         return f'{self.major}.{self.minor}'
 
 
-KM_METAMODEL_VERSION = 20
-DOCUMENT_TEMPLATE_METAMODEL_VERSION = MetamodelVersion(19, 0)
+KM_METAMODEL_VERSION = 21
+DOCUMENT_TEMPLATE_METAMODEL_VERSION = MetamodelVersion(19, 1)

@@ -7,6 +7,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Document context metamodel 19.1; contexts of 19.0 are still rendered, newer minor versions are
+  rejected
+
 
 ## [5.1.0]
 

@@ -111,3 +111,28 @@ def test_markdown():
                               created_by=None)
     assert str(reply.markdown_html) == '<p><strong>bold</strong></p>\n'
     assert reply.markdown_plain.startswith('bold')  # raw HTML text is kept, as in the worker
+
+
+def test_prefill_and_provenance(dc):
+    question = dc.km.entities.questions['00000000-0000-0000-0000-000000000208']
+    assert question.prefill.source_question_uuid == '00000000-0000-0000-0000-000000000205'
+    assert question.prefill.integration_only
+    [reply] = question.replies.values()
+    assert reply.provenance.type == 'PrefillProvenanceType'
+    assert reply.provenance.source_path.endswith('.00000000-0000-0000-0000-000000000205')
+    assert reply.provenance.integration_uuid == '00000000-0000-0000-0000-000000000701'
+    others = [r for r in dc.questionnaire.replies.values() if r is not reply]
+    assert others and all(r.provenance is None for r in others)
+
+
+def test_context_queued_before_19_1_still_loads():
+    ctx = enriched()
+    ctx['metamodelVersion'] = '19.0'
+    for question in ctx['knowledgeModel']['entities']['questions'].values():
+        del question['prefill']
+    for reply in ctx['questionnaire']['replies'].values():
+        del reply['provenance']
+    context = graph.DocumentContext(ctx=ctx)
+    context.resolve_links()
+    assert all(q.prefill is None for q in context.km.entities.questions.values())
+    assert all(r.provenance is None for r in context.questionnaire.replies.values())

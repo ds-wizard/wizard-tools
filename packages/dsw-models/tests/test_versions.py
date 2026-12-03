@@ -21,12 +21,13 @@ def test_parse_invalid(value):
 
 
 def test_str():
-    assert str(DOCUMENT_TEMPLATE_METAMODEL_VERSION) == '19.0'
+    assert str(DOCUMENT_TEMPLATE_METAMODEL_VERSION) == '19.1'
 
 
 @pytest.mark.parametrize(('other', 'supported'), [
     ('19.0', True),
-    ('19.1', False),
+    ('19.1', True),
+    ('19.2', False),
     ('18.3', False),
     ('20.0', False),
 ])

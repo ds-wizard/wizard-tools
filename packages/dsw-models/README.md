@@ -39,11 +39,12 @@ keys unless asked otherwise:
 ```python
 import json
 
+from dsw.models.knowledge_model.migrations import migrate_bundle
 from dsw.models.knowledge_model.package import KnowledgeModelBundle
 from dsw.models.strictness import UnknownKeys, load
 
 with open('dsw_root_2.8.1.km') as file:
-    bundle = load(KnowledgeModelBundle, json.load(file))            # strict
+    bundle = load(KnowledgeModelBundle, migrate_bundle(json.load(file)))  # strict
     # load(KnowledgeModelBundle, data, unknown_keys=UnknownKeys.IGNORE) drops unknown keys
 
 data = bundle.to_json_data()  # JSON-compatible data as the server writes it

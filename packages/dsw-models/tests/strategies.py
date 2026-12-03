@@ -70,6 +70,8 @@ def _question(leaves, depth):
     common_fields = {
         'title': TEXT, 'text': OPTIONAL_TEXT, 'required_phase_uuid': phase, 'tag_uuids': tag_uuids,
         'annotations': ANNOTATIONS, 'references': references,
+        'prefill': st.none() | model(common.QuestionPrefill, source_question_uuid=UUIDS, template=TEXT,
+                                     integration_only=st.booleans()),
         'experts': st.lists(model(tree.Expert, name=TEXT, email=TEXT), max_size=1),
     }
     nested = st.lists(_question(leaves, depth - 1), max_size=2) if depth > 0 else st.just([])
