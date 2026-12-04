@@ -218,3 +218,45 @@ With `include_reply_objects`, each object has `_reply`; for list and multi-choic
 * every annotated question is present: unanswered ones are objects with `_value` set to `None` (lists and multi-choice questions `[]`), and the follow-ups of unselected answers are added in the same way without overwriting those of the selected one, so any path along the knowledge model is safe;
 * `json.value` is converted only when it is exactly `true` or `false`, or a plain integer without leading zeros (`-3`, `0`, `12`); everything else, including `007`, `1.5` or `yes`, stays a string;
 * every object has `_value`, as in the table above.
+
+## Figures
+
+Figures from project data, printed as inline SVG or as a PNG `<img>`; see [Figures](./Figures.md)
+for the whole picture, the chart spec and the `svg` global. Each filter takes `format` (`svg`, the
+default, or `png`), and `alt`, `title` and `desc` for accessibility. Metamodel 19.1 or newer.
+
+### graphviz
+
+*Renders Graphviz source as a figure*
+
+* `source` - Graphviz source
+* `engine` (optional) - `dot` (default), `neato`, `fdp`, `circo` or `twopi`
+
+Example: `{{ src|graphviz(engine="neato", alt="Data flow") }}`
+
+### d2
+
+*Renders d2 source as a figure*
+
+* `source` - d2 source
+* `layout` (optional) - the layout engine, for example `dagre` or `elk`
+* `theme` (optional) - a theme ID or name
+
+Example: `{{ "a -> b"|d2(format="png") }}`
+
+### chart
+
+*Renders a chart spec as a figure*
+
+* `spec` - a dict (recommended, replies stay values) or a JSON string
+
+Example: `{{ {"type": "pie", "labels": ["A", "B"], "series": [{"values": [1, 3]}]}|chart }}`
+
+### dot_escape and d2_escape
+
+*Make a text safe inside a double-quoted name or label of a Graphviz or d2 source*
+
+Use them for every reply in a source, always inside the double quotes, so the reply stays literal
+text and cannot change the graph.
+
+Example: `"{{ ds.title|dot_escape }}" -> "{{ ds.repository|dot_escape }}"`

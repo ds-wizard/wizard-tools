@@ -8,13 +8,17 @@ import pathlib
 import shutil
 import typing
 
+from dsw.models.common import to_camel
 from dsw.templating import (
+    FigureLimits,
+    FigureSettings,
     PandocSettings,
     RenderContext,
     RenderSettings,
     RequestsSettings,
     SecuritySettings,
     TemplateSettings,
+    ToolSettings,
     register_plugin_steps,
 )
 from dsw.templating import Template as TemplateEngine
@@ -70,7 +74,25 @@ def render_settings(cfg: DocumentWorkerConfig, coordinates: str) -> RenderSettin
             ],
             templates_dir=pathlib.Path(os.getenv('PANDOC_TEMPLATES', '/pandoc/templates')),
         ),
+        figures=figure_settings(cfg),
         template=template_settings,
+    )
+
+
+def figure_settings(cfg: DocumentWorkerConfig) -> FigureSettings:
+    fields = {to_camel(field.name): field.name for field in dataclasses.fields(FigureLimits)}
+    limits: dict[str, typing.Any] = {}
+    for key, value in cfg.figures.limits.items():
+        if key not in fields:
+            raise ValueError(f'Unknown key "{key}" in figures.limits, '
+                             f'use one of: {", ".join(fields)}')
+        limits[fields[key]] = value
+    return FigureSettings(
+        graphviz=ToolSettings(cfg.figures.graphviz.command, cfg.figures.graphviz.timeout),
+        d2=ToolSettings(cfg.figures.d2.command, cfg.figures.d2.timeout),
+        rsvg=ToolSettings(cfg.figures.rsvg.command, cfg.figures.rsvg.timeout),
+        limits=FigureLimits(**limits),
+        font_dir=pathlib.Path(cfg.figures.font_dir),
     )
 
 

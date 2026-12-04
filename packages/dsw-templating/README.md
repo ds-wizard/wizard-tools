@@ -20,6 +20,7 @@ pip install 'dsw-templating[all]'  # every optional step dependency
 
 | Extra | Needed for |
 |---|---|
+| `charts` | `chart` filter and step (matplotlib) |
 | `pdf` | `weasyprint` step (WeasyPrint, needs Pango installed) |
 | `rdf` | `rdflib-convert` step and the `rdflib` global in Jinja templates |
 | `excel` | `excel` step (XlsxWriter) |
@@ -27,7 +28,9 @@ pip install 'dsw-templating[all]'  # every optional step dependency
 | `http` | `requests` global in Jinja templates (Requests) |
 
 A step whose extra is missing raises `MissingExtraError` ("install dsw-templating[pdf]") when it
-is used. The `pandoc` step needs the [pandoc](https://pandoc.org) executable.
+is used. The `pandoc` step needs the [pandoc](https://pandoc.org) executable, and the figures
+need [Graphviz](https://graphviz.org) (`dot`), [d2](https://d2lang.com) and `rsvg-convert`
+(librsvg) for `graphviz`, `d2` and the PNG of the `svg` helper.
 
 ## Usage
 
@@ -64,11 +67,14 @@ adds (service information and fallbacks for missing branding).
 ## Documentation for template developers
 
 * [Document Context](./support/DocumentContext.md)
+* [Figures](./support/Figures.md)
 * [Jinja Filters](./support/JinjaFilters.md)
 * [Jinja Tests](./support/JinjaTests.md)
 * [Translations](./support/Translations.md)
-* Steps: [archive](./support/steps/archive.md), [enrich-docx](./support/steps/enrich-docx.md),
-  [excel](./support/steps/excel.md), [jinja](./support/steps/jinja.md), [json](./support/steps/json.md),
+* Steps: [archive](./support/steps/archive.md), [chart](./support/steps/chart.md),
+  [d2](./support/steps/d2.md), [enrich-docx](./support/steps/enrich-docx.md),
+  [excel](./support/steps/excel.md), [graphviz](./support/steps/graphviz.md),
+  [jinja](./support/steps/jinja.md), [json](./support/steps/json.md),
   [pandoc](./support/steps/pandoc.md), [rdflib-convert](./support/steps/rdflib-convert.md),
   [weasyprint](./support/steps/weasyprint.md)
 
