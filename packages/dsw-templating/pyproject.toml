@@ -47,15 +47,16 @@ artifacts = ["dsw/*/build_info.py"]
 # Heavy dependencies are extras: a step whose extra is missing fails with an
 # "install dsw-templating[<extra>]" error when it is used, not on import.
 [tool.hatch.metadata.hooks.uv-dynamic-versioning]
-dependencies = ["Babel", "Jinja2", "pluggy", "python-dateutil", "dsw-models[rendering]=={{ version }}"]
+dependencies = ["Babel", "Jinja2", "pluggy", "python-dateutil", "tinycss2", "dsw-models[rendering]=={{ version }}"]
 
 [tool.hatch.metadata.hooks.uv-dynamic-versioning.optional-dependencies]
+charts = ["matplotlib"]
 docx = ["panflute"]
 excel = ["XlsxWriter"]
 http = ["requests"]
 pdf = ["weasyprint"]
 rdf = ["rdflib", "rdflib-jsonld"]
-all = ["panflute", "rdflib", "rdflib-jsonld", "requests", "weasyprint", "XlsxWriter"]
+all = ["matplotlib", "panflute", "rdflib", "rdflib-jsonld", "requests", "weasyprint", "XlsxWriter"]
 test = ["polib", "pytest"]
 
 [tool.uv-dynamic-versioning]

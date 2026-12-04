@@ -66,7 +66,47 @@ class TemplateSettings:
 
 
 @dataclasses.dataclass
+class ToolSettings:
+    """An external figure renderer; unlike Pandoc, its timeout is never unlimited."""
+    command: list[str]
+    timeout: float = 30
+
+
+@dataclasses.dataclass
+class FigureLimits:
+    #: stdout or stderr of a renderer, and the serialized SVG of a figure
+    max_output_bytes: int = 20 * 1024 * 1024
+    #: Graphviz or d2 source
+    max_source_bytes: int = 1024 * 1024
+    #: per rendered document
+    max_figures: int = 200
+    max_render_seconds: float = 120
+    #: chart spec
+    max_chart_spec_bytes: int = 1024 * 1024
+    max_chart_labels: int = 1000
+    max_chart_series: int = 50
+    max_chart_points: int = 20_000
+    #: chart and canvas width or height
+    max_size_px: int = 5000
+    #: `svg` helper
+    max_elements: int = 100_000
+    max_path_length: int = 100_000
+    max_text_length: int = 10_000
+
+
+@dataclasses.dataclass
+class FigureSettings:
+    graphviz: ToolSettings = dataclasses.field(default_factory=lambda: ToolSettings(['dot']))
+    d2: ToolSettings = dataclasses.field(default_factory=lambda: ToolSettings(['d2']))
+    rsvg: ToolSettings = dataclasses.field(default_factory=lambda: ToolSettings(['rsvg-convert']))
+    limits: FigureLimits = dataclasses.field(default_factory=FigureLimits)
+    #: fonts for charts and for measuring text of the `svg` helper (estimated without them)
+    font_dir: pathlib.Path | None = None
+
+
+@dataclasses.dataclass
 class RenderSettings:
     security: SecuritySettings = dataclasses.field(default_factory=SecuritySettings)
     pandoc: PandocSettings = dataclasses.field(default_factory=PandocSettings)
+    figures: FigureSettings = dataclasses.field(default_factory=FigureSettings)
     template: TemplateSettings | None = None

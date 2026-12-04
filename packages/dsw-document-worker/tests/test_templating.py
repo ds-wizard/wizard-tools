@@ -6,6 +6,7 @@ import pytest
 
 from dsw.document_worker.config import (
     CommandConfig,
+    FiguresConfig,
     SecurityConfig,
     TemplateConfig,
     TemplateRequestsConfig,
@@ -18,7 +19,7 @@ from dsw.templating.conversions import Pandoc
 from dsw.templating.settings import bundled_pandoc_filters
 
 
-def make_config(*templates: TemplateConfig):
+def make_config(*templates: TemplateConfig, limits: dict | None = None):
     return types.SimpleNamespace(
         templates=TemplatesConfig(templates=list(templates)),
         security=SecurityConfig(
@@ -29,6 +30,13 @@ def make_config(*templates: TemplateConfig):
             max_redirects=5,
         ),
         pandoc=CommandConfig(executable='pandoc', args='--standalone --wrap=none', timeout=30),
+        figures=FiguresConfig(
+            graphviz=CommandConfig(executable='/opt/dot', args='', timeout=5),
+            d2=CommandConfig(executable='d2', args='', timeout=30),
+            rsvg=CommandConfig(executable='rsvg-convert', args='', timeout=30),
+            font_dir='/fonts',
+            limits=limits or {},
+        ),
     )
 
 
@@ -52,6 +60,21 @@ def test_render_settings_from_config():
     assert settings.template.requests.enabled is True
     assert settings.template.requests.limit == 7
     assert settings.template.requests.timeout == 2
+
+
+def test_figure_settings_from_config():
+    settings = render_settings(make_config(limits={'maxFigures': 3, 'maxSizePx': 800}),
+                               'org:tid:1.0.0').figures
+    assert settings.graphviz.command == ['/opt/dot'] and settings.graphviz.timeout == 5
+    assert settings.rsvg.command == ['rsvg-convert']
+    assert settings.font_dir == pathlib.Path('/fonts')
+    assert settings.limits.max_figures == 3 and settings.limits.max_size_px == 800
+    assert settings.limits.max_elements == 100_000
+
+
+def test_unknown_figure_limit_is_refused():
+    with pytest.raises(ValueError, match='Unknown key "maxFigure" in figures.limits'):
+        render_settings(make_config(limits={'maxFigure': 3}), 'org:tid:1.0.0')
 
 
 def test_render_settings_without_template_config():

@@ -10,6 +10,8 @@ from dsw.config.keys import (
     ConfigKeys,
     ConfigKeysContainer,
     cast_bool,
+    cast_dict,
+    cast_float,
     cast_int,
     cast_optional_int,
     cast_str,
@@ -160,10 +162,46 @@ class _CommandPandocKeys(ConfigKeysContainer):
     )
 
 
+def _tool_keys(name: str, env_prefix: str, executable: str) -> tuple[ConfigKey, ConfigKey]:
+    return (
+        ConfigKey(
+            yaml_path=['externals', name, 'executable'],
+            var_names=[f'{env_prefix}_EXECUTABLE'],
+            default=executable,
+            cast=cast_str,
+        ),
+        ConfigKey(
+            yaml_path=['externals', name, 'timeout'],
+            var_names=[f'{env_prefix}_TIMEOUT'],
+            default=30,
+            cast=cast_float,
+        ),
+    )
+
+
+class _FigureKeys(ConfigKeysContainer):
+    graphviz_executable, graphviz_timeout = _tool_keys('graphviz', 'GRAPHVIZ', 'dot')
+    d2_executable, d2_timeout = _tool_keys('d2', 'D2', 'd2')
+    rsvg_executable, rsvg_timeout = _tool_keys('rsvg', 'RSVG', 'rsvg-convert')
+    font_dir = ConfigKey(
+        yaml_path=['figures', 'fontDir'],
+        var_names=['FIGURES_FONT_DIR'],
+        default='/usr/share/fonts/truetype/custom',
+        cast=cast_str,
+    )
+    #: FigureLimits of dsw-templating, in camelCase
+    limits = ConfigKey(
+        yaml_path=['figures', 'limits'],
+        default={},
+        cast=cast_dict,
+    )
+
+
 class DocWorkerConfigKeys(ConfigKeys):
     documents = _DocumentsKeys
     experimental = _ExperimentalKeys
     cmd_pandoc = _CommandPandocKeys
+    figures = _FigureKeys
     context = _DocumentContextKeys
     security = _SecurityKeys
 
@@ -212,6 +250,15 @@ class CommandConfig:
     @property
     def command(self) -> list[str]:
         return [self.executable] + shlex.split(self.args)
+
+
+@dataclasses.dataclass
+class FiguresConfig(ConfigModel):
+    graphviz: CommandConfig
+    d2: CommandConfig
+    rsvg: CommandConfig
+    font_dir: str
+    limits: dict[str, typing.Any]
 
 
 @dataclasses.dataclass
@@ -266,6 +313,7 @@ class DocumentWorkerConfig:
     log: LoggingConfig
     doc: DocumentsConfig
     pandoc: CommandConfig
+    figures: FiguresConfig
     templates: TemplatesConfig
     experimental: ExperimentalConfig
     cloud: CloudConfig
@@ -288,6 +336,7 @@ class DocumentWorkerConfig:
                f'{self.context}' \
                f'{self.security}' \
                f'Pandoc: {self.pandoc}' \
+               f'{self.figures}' \
                f'====================\n'
 
 
@@ -311,6 +360,18 @@ class DocumentWorkerConfigParser(DSWConfigParser):
             executable=self.get(self.keys.cmd_pandoc.executable),
             args=self.get(self.keys.cmd_pandoc.args),
             timeout=self.get(self.keys.cmd_pandoc.timeout),
+        )
+
+    @property
+    def figures(self) -> FiguresConfig:
+        keys = self.keys.figures
+        return FiguresConfig(
+            graphviz=CommandConfig(self.get(keys.graphviz_executable), '',
+                                   self.get(keys.graphviz_timeout)),
+            d2=CommandConfig(self.get(keys.d2_executable), '', self.get(keys.d2_timeout)),
+            rsvg=CommandConfig(self.get(keys.rsvg_executable), '', self.get(keys.rsvg_timeout)),
+            font_dir=self.get(keys.font_dir),
+            limits=self.get(keys.limits),
         )
 
     @property
@@ -358,6 +419,7 @@ class DocumentWorkerConfigParser(DSWConfigParser):
             log=self.logging,
             doc=self.documents,
             pandoc=self.pandoc,
+            figures=self.figures,
             templates=self.templates,
             experimental=self.experimental,
             cloud=self.cloud,

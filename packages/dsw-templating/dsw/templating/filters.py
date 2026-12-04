@@ -13,6 +13,7 @@ from dsw.models.document_context.rendering import render_markdown
 
 from .exceptions import TemplateTriggeredError
 from .extraction import extract_replies
+from .figures import d2_escape, dot_escape
 from .tests import tests
 from .utils import JinjaEnvironment, byte_size_format
 
@@ -209,4 +210,6 @@ filters = {
     'jinja2': jinja2_render,
     'error': raise_error,
     'extract_replies': extract_replies,
+    'dot_escape': dot_escape,
+    'd2_escape': d2_escape,
 }

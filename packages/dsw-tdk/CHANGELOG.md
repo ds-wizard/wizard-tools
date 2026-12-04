@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Document template metamodel 19.1 and knowledge model metamodel 21; generated contexts have
   `prefill` and `provenance`
+- `render` supports figures (`graphviz`, `d2`, `chart`, `svg`); `dot`, `d2` and `rsvg-convert` must
+  be installed for theirs, and text of the `svg` helper is wrapped with estimated widths
 
 
 ## [5.1.0]

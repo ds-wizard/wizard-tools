@@ -8,7 +8,7 @@ import pytest
 from dsw.templating import MissingExtraError, TemplateError
 
 
-EXTRA_MODULES = ('panflute', 'rdflib', 'requests', 'weasyprint', 'xlsxwriter')
+EXTRA_MODULES = ('matplotlib', 'panflute', 'rdflib', 'requests', 'weasyprint', 'xlsxwriter')
 
 IMPORT_ALL = f"""
 import importlib, pkgutil, sys

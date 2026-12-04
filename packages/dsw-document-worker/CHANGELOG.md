@@ -7,6 +7,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Figures in documents (`graphviz`, `d2`, `chart`, `svg`): `externals.graphviz`, `externals.d2` and
+  `externals.rsvg` (`executable`, `timeout`, 30 s by default; `GRAPHVIZ_*`, `D2_*`, `RSVG_*`),
+  `figures.fontDir` (`FIGURES_FONT_DIR`) and `figures.limits`; the images need `dot`, `d2` and
+  `rsvg-convert`
+
 ### Changed
 
 - Document context metamodel 19.1; contexts of 19.0 are still rendered, newer minor versions are

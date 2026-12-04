@@ -7,11 +7,14 @@ from .formats import Format
 from .locales import RenderContext, TemplateLocale
 from .plugins import create_manager, hookimpl, hookspec, register_plugin_steps
 from .settings import (
+    FigureLimits,
+    FigureSettings,
     PandocSettings,
     RenderSettings,
     RequestsSettings,
     SecuritySettings,
     TemplateSettings,
+    ToolSettings,
 )
 from .steps import FormatStepError, Step
 from .steps.base import register_step
@@ -26,7 +29,7 @@ __all__ = [
     'Format', 'FormatStepError', 'Step', 'register_step',
     'MissingExtraError', 'TemplateError', 'TemplateTriggeredError',
     'RenderContext', 'TemplateLocale',
-    'PandocSettings', 'RenderSettings', 'RequestsSettings', 'SecuritySettings',
-    'TemplateSettings',
+    'FigureLimits', 'FigureSettings', 'PandocSettings', 'RenderSettings',
+    'RequestsSettings', 'SecuritySettings', 'TemplateSettings', 'ToolSettings',
     'create_manager', 'hookimpl', 'hookspec', 'register_plugin_steps',
 ]
