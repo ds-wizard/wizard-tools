@@ -10,6 +10,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `prefill` of questions and `provenance` of replies in the document context (metamodel 19.1)
+- Figures (metamodel 19.1, see `support/Figures.md`): the `graphviz`, `d2` and `chart` filters and
+  steps, `dot_escape` and `d2_escape`, and the `svg` global for custom figures; every SVG passes an
+  allow-list sanitizer and gets its own `id` prefix, and figures have `alt`, `title` and `desc`
+- `charts` extra (matplotlib), part of `all`
+- `FigureSettings` (renderer commands and timeouts, `FigureLimits`, fonts) in `RenderSettings`;
+  a document fails when it exceeds a limit
+
+### Changed
+
+- `tinycss2` is a dependency
+- External tools run through one helper: Pandoc and the figure renderers are stopped with
+  everything they started on a timeout, and the figure renderers also when they write more than
+  `max_output_bytes`
 
 
 ## [5.1.0]

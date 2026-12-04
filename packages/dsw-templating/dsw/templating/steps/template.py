@@ -13,6 +13,7 @@ from dsw.models.document_context.graph import ProjectFile
 from ..consts import DEFAULT_ENCODING, JINJA_EXTENSIONS, JINJA_I18N_TRIMMED
 from ..documents import DocumentFile, FileFormat, FileFormats
 from ..exceptions import optional
+from ..figures import Figures
 from ..filters import filters
 from ..http import RequestsWrapper
 from ..tests import tests
@@ -114,6 +115,7 @@ class JinjaPoweredStep(Step):
 
     def before_render(self, render_ctx: RenderContext) -> None:
         super().before_render(render_ctx)
+        self.figures.reset()
         self._install_translations(render_ctx.translations)
 
     def _install_translations(self, translations: NullTranslations | None):
@@ -153,11 +155,14 @@ class JinjaPoweredStep(Step):
         self._j2_tests.update(tests)
         settings = self.template.settings
         template_cfg = settings.template
+        self.figures = Figures(settings.figures)
+        self._j2_filters.update(self.figures.filters())
         self._j2_globals.update({
             'rdflib': optional('rdflib', 'rdf'),
             'json': json,
             'datetime': datetime,
             'zoneinfo': zoneinfo,
+            'svg': self.figures.svg,
         })
         if template_cfg is not None:
             global_vars: dict[str, typing.Any] = {'secrets': template_cfg.secrets}

@@ -61,3 +61,28 @@ templates:
 #    executable: pandoc
 #    args: --standalone
 #    timeout:
+#  graphviz:
+#    executable: dot
+#    timeout: 30 # seconds, never unlimited
+#  d2:
+#    executable: d2
+#    timeout: 30
+#  rsvg:
+#    executable: rsvg-convert
+#    timeout: 30
+
+#figures:
+#  fontDir: /usr/share/fonts/truetype/custom
+#  limits: # see FigureLimits of dsw-templating
+#    maxFigures: 200 # per document
+#    maxRenderSeconds: 120 # per document
+#    maxOutputBytes: 20971520
+#    maxSourceBytes: 1048576
+#    maxChartSpecBytes: 1048576
+#    maxChartLabels: 1000
+#    maxChartSeries: 50
+#    maxChartPoints: 20000
+#    maxSizePx: 5000
+#    maxElements: 100000
+#    maxPathLength: 100000
+#    maxTextLength: 10000

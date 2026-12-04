@@ -69,6 +69,8 @@ class FileFormats:
         'application/vnd.ms-excel.sheet.macroEnabled.12',
         'xlsm',
     )
+    SVG = FileFormat('svg', 'image/svg+xml', 'svg')
+    PNG = FileFormat('png', 'image/png', 'png')
 
     @staticmethod
     def get(name: str):
@@ -104,6 +106,8 @@ class FileFormats:
             'lzma': FileFormats.TAR_LZMA,
             'xlsx': FileFormats.XLSX,
             'xlsm': FileFormats.XLSM,
+            'svg': FileFormats.SVG,
+            'png': FileFormats.PNG,
         }
         return known_formats.get(name)
 
