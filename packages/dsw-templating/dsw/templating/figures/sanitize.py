@@ -24,11 +24,12 @@ SVG_NS = 'http://www.w3.org/2000/svg'
 XLINK_NS = 'http://www.w3.org/1999/xlink'
 XML_NS = 'http://www.w3.org/XML/1998/namespace'
 
+#: no ``mask``: WeasyPrint draws d2's masks (gaps behind edge labels) over the whole figure
 ELEMENTS = frozenset({
     'svg', 'g', 'defs', 'symbol', 'use', 'title', 'desc', 'style',
     'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
     'text', 'tspan', 'textPath', 'image',
-    'marker', 'mask', 'clipPath', 'pattern', 'linearGradient', 'radialGradient', 'stop',
+    'marker', 'clipPath', 'pattern', 'linearGradient', 'radialGradient', 'stop',
     'filter', 'feGaussianBlur', 'feOffset', 'feBlend', 'feFlood', 'feComposite',
     'feMerge', 'feMergeNode', 'feColorMatrix', 'feDropShadow',
 })
@@ -46,7 +47,7 @@ ATTRIBUTES = frozenset({
     'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant',
     'text-anchor', 'dominant-baseline', 'alignment-baseline', 'baseline-shift',
     'letter-spacing', 'word-spacing', 'text-decoration', 'writing-mode',
-    'clip-path', 'clip-rule', 'clipPathUnits', 'mask', 'maskUnits', 'maskContentUnits',
+    'clip-path', 'clip-rule', 'clipPathUnits',
     'marker-start', 'marker-mid', 'marker-end', 'markerWidth', 'markerHeight',
     'markerUnits', 'refX', 'refY', 'orient',
     'gradientUnits', 'gradientTransform', 'spreadMethod', 'offset', 'stop-color',
@@ -76,6 +77,7 @@ def sanitize_svg(data: bytes, *, prefix: str, alt: str | None = None, title: str
         raise FigureError('svg', f'Invalid SVG: {e}') from e
     if root.tag != f'{{{SVG_NS}}}svg':
         raise FigureError('svg', 'The result is not an SVG document')
+    _flatten_nested_svg(root)
     ids = {}
     for element in root.iter():
         if element_id := element.get('id'):
@@ -91,6 +93,31 @@ def sanitize_svg(data: bytes, *, prefix: str, alt: str | None = None, title: str
         raise FigureError('svg', f'The figure has more than {max_bytes} bytes of SVG '
                                  f'(limit max_output_bytes)')
     return result
+
+
+def _flatten_nested_svg(root: ET.Element):
+    """Turn the only child ``<svg>`` (d2 draws in one) into a ``<g>``, its size the root's.
+
+    WeasyPrint ignores the ``viewBox`` of a nested ``<svg>`` and draws its content huge.
+    Only when that ``viewBox`` maps one to one, so the content needs no transform.
+    """
+    children = [child for child in root if isinstance(child.tag, str)]
+    if len(children) != 1 or children[0].tag != f'{{{SVG_NS}}}svg':
+        return
+    inner = children[0]
+    try:
+        view_box = [float(n) for n in inner.get('viewBox', '').replace(',', ' ').split()]
+        width, height = float(inner.get('width', '')), float(inner.get('height', ''))
+    except ValueError:
+        return
+    if len(view_box) != 4 or view_box[2:] != [width, height]:
+        return
+    for name in ('x', 'y', 'width', 'height', 'viewBox', 'preserveAspectRatio'):
+        inner.attrib.pop(name, None)
+    inner.tag = f'{{{SVG_NS}}}g'
+    root.set('viewBox', ' '.join(f'{n:g}' for n in view_box))
+    root.set('width', f'{width:g}')
+    root.set('height', f'{height:g}')
 
 
 def _serialize(element: ET.Element, root: bool = False) -> str:

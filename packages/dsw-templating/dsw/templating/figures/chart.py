@@ -20,7 +20,7 @@ import typing
 import jinja2
 
 from ..exceptions import require
-from .base import FigureError
+from .base import FigureError, plain_text
 
 
 if typing.TYPE_CHECKING:
@@ -48,6 +48,8 @@ REQUIRED_KEYS = {
 PERCENT_TYPES = ('pie', 'donut', 'stacked-bar')
 SIZE_UNITS = {'px': 1 / 100, 'in': 1, 'cm': 1 / 2.54, 'mm': 1 / 25.4, 'pt': 1 / 72}
 DPI = 100
+#: longer labels, series names and task labels end with an ellipsis
+MAX_LABEL_LENGTH = 40
 DEFAULT_SIZE = (6.4, 4.0)
 DEFAULT_EMPTY_TEXT = 'No data'
 FONT_FAMILY = ['Noto Sans', 'DejaVu Sans']
@@ -142,6 +144,7 @@ def parse_spec(spec: typing.Any, limits: FigureLimits) -> ChartSpec:
 
 
 def _load(spec: typing.Any, limits: FigureLimits) -> dict:
+    spec = _plain(spec)
     if isinstance(spec, str):
         if len(spec.encode()) > limits.max_chart_spec_bytes:
             _spec_too_large(limits)
@@ -154,6 +157,22 @@ def _load(spec: typing.Any, limits: FigureLimits) -> dict:
     if len(json.dumps(spec, default=str).encode()) > limits.max_chart_spec_bytes:
         _spec_too_large(limits)
     return spec
+
+
+def _plain(value: typing.Any) -> typing.Any:
+    """The spec with every Markup (HTML, such as a macro's output) as the text it shows."""
+    if isinstance(value, str):
+        return plain_text(value)
+    if isinstance(value, dict):
+        return {_plain(key): _plain(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_plain(item) for item in value]
+    return value
+
+
+def _short(text: str) -> str:
+    """A label that leaves room for the plot; the full text belongs in the document."""
+    return text if len(text) <= MAX_LABEL_LENGTH else text[:MAX_LABEL_LENGTH - 1].rstrip() + '…'
 
 
 def _parse_series_data(spec: dict, result: ChartSpec, limits: FigureLimits) -> int:
@@ -281,7 +300,7 @@ def _labels(value, chart_type: str) -> list:
             return [_number(x, f'Label {i}') for i, x in enumerate(result)]
         if any(isinstance(x, str) and _DATE.match(x) for x in result):
             return [_date(x, f'Label {i}') for i, x in enumerate(result)]
-    return [str(x) if not isinstance(x, str) else x for x in result]
+    return [_short(str(x)) for x in result]
 
 
 def _series(value, size: int, chart_type: str) -> list[Series]:
@@ -299,7 +318,7 @@ def _one_series(index: int, item, size: int, chart_type: str) -> Series:
         if key not in ('name', 'values'):
             _fail(f'Unknown key "{key}" in series {index}')
     name = item.get('name')
-    name = f'Series {index + 1}' if _is_missing(name) else str(name)
+    name = f'Series {index + 1}' if _is_missing(name) else _short(str(name))
     if 'values' not in item:
         _fail(f'Series "{name}" has no "values"')
     values = _list(item['values'], f'series "{name}" values')
@@ -331,7 +350,8 @@ def _tasks(value) -> list[Task]:
         if start is not None and end is not None and end < start:
             _fail(f'Task "{label}" ends before it starts')
         group = item.get('group')
-        result.append(Task(label, start, end, None if _is_missing(group) else str(group)))
+        result.append(Task(_short(label), start, end,
+                           None if _is_missing(group) else _short(str(group))))
     return result
 
 
@@ -343,7 +363,8 @@ def _milestones(value) -> list[tuple[str, datetime.date]]:
         for key in item:
             if key not in ('label', 'date'):
                 _fail(f'Unknown key "{key}" in milestone "{item["label"]}"')
-        result.append((item['label'], _date(item.get('date'), f'Milestone "{item["label"]}" date')))
+        result.append((_short(item['label']),
+                       _date(item.get('date'), f'Milestone "{item["label"]}" date')))
     return result
 
 
@@ -405,7 +426,9 @@ def render(spec: typing.Any, fmt: str, *, limits: FigureLimits,
             if chart.y_label:
                 ax.set_ylabel(chart.y_label)
         if chart.title:
-            ax.set_title(chart.title)
+            # room for the labels of vertical reference lines, printed above the plot
+            labelled = any(line.label and line.axis != 'y' for line in chart.reference_lines)
+            ax.set_title(chart.title, pad=18 if labelled else 6)
         if note:
             figure.supxlabel(note, fontsize='small', color='#555555')
         output = io.BytesIO()
@@ -503,8 +526,8 @@ def _draw_bars(ax, chart: ChartSpec):
 def _bar_texts(chart: ChartSpec, series: Series, totals: list[float]) -> list[str]:
     texts = []
     for value, total in zip(series.values, totals, strict=True):
-        if value is None:
-            texts.append('')  # a gap has no value to print
+        if value is None or (value == 0 and chart.type == 'stacked-bar'):
+            texts.append('')  # a gap has no value to print, an empty segment no room
         elif chart.value_labels == 'percent':
             texts.append(f'{value / total * 100:.0f}%' if total else '')
         else:
@@ -618,8 +641,8 @@ def _draw_reference_lines(ax, chart: ChartSpec):
         else:
             ax.axvline(value, color='#555555', linestyle='--', linewidth=1)
             if line.label:
-                ax.text(value, 1, line.label, transform=ax.get_xaxis_transform(), ha='left',
-                        va='top', fontsize='small', color='#555555', rotation=90)
+                ax.text(value, 1, line.label, transform=ax.get_xaxis_transform(), ha='center',
+                        va='bottom', fontsize='small', color='#555555')
 
 
 _DRAWERS: dict[str, typing.Callable] = {

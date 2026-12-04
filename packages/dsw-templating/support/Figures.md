@@ -97,6 +97,8 @@ too.
   `valueLabels` (`true`, `false`, or `"percent"` for `pie`, `donut` and `stacked-bar`),
   `referenceLines` (`[{"axis": "y", "value": 500, "label": "Storage quota"}]`, a date on a
   `timeline`) and `emptyText`.
+* Labels, series names and task labels longer than 40 characters end with an ellipsis, so the
+  plot keeps its room; give the full text in the document.
 
 **Invalid spec or missing data.** Project data is often incomplete, and a chart does not hide it:
 
@@ -139,6 +141,10 @@ When no tool can lay out what you need, draw it:
   padding=0.1)` maps a label to the start of its band, `b("A")`, with `b.bandwidth`.
 
 All text and attribute values are escaped, so replies can be passed in directly.
+
+Figures draw text, not HTML: a value that is already markup, such as the output of a macro, is
+taken as the text it shows (`&amp;` becomes `&`), in `chart` specs, the `svg` helper,
+`dot_escape` and `d2_escape`.
 
 ## Limits
 

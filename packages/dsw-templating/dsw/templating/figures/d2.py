@@ -5,7 +5,7 @@ import re
 
 import markupsafe
 
-from .base import FigureError
+from .base import FigureError, plain_text
 
 
 FORMATS = ('svg', 'png')
@@ -23,7 +23,7 @@ _OPTION = re.compile(r'^[\w][\w -]*$')
 
 def d2_escape(value) -> markupsafe.Markup:
     """Make a text safe inside a double-quoted d2 key or label."""
-    text = str(value)
+    text = plain_text(value)
     text = text.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$')
     text = text.replace('\r\n', '\\n').replace('\n', '\\n').replace('\r', '\\n')
     return markupsafe.Markup(text)  # noqa: S704 (escaped for the figure source above)
