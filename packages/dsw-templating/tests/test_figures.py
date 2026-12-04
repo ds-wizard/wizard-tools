@@ -7,6 +7,7 @@ import shutil
 import sys
 import zipfile
 
+import markupsafe
 import pytest
 
 from dsw.templating import (
@@ -21,7 +22,7 @@ from dsw.templating import (
 from dsw.templating.figures import FigureError, Figures, d2_escape, dot_escape
 from dsw.templating.figures import d2 as d2_module
 from dsw.templating.figures import graphviz as graphviz_module
-from dsw.templating.figures.chart import parse_spec
+from dsw.templating.figures.chart import _bar_texts, parse_spec
 from dsw.templating.figures.sanitize import sanitize_svg
 from dsw.templating.figures.svg import wrap
 from dsw.templating.process import ProcessError, run_process
@@ -130,6 +131,13 @@ def test_dot_escape_keeps_replies_literal(render):
 
 def test_dot_escape():
     assert dot_escape('a"b\\c\nd') == 'a\\"b\\\\c\\nd'
+
+
+def test_escapes_take_the_text_of_markup():
+    # a macro's output is Markup, its replies already HTML-escaped
+    html = markupsafe.Markup('&lt;/div&gt; &amp; "q"')
+    assert dot_escape(html) == '</div> & \\"q\\"'
+    assert d2_escape(html) == '</div> & \\"q\\"'
 
 
 @pytest.mark.parametrize('source', [
@@ -287,6 +295,34 @@ def test_null_is_a_gap_never_zero():
     assert spec.series[0].values == [None, 2.0]
 
 
+def test_chart_takes_the_text_of_markup():
+    spec = parse_spec({'type': 'bar', 'labels': [markupsafe.Markup('&lt;/div&gt; &amp; co')],
+                       'series': [{'values': [1]}]}, FigureLimits())
+    assert spec.labels == ['</div> & co']
+
+
+def test_svg_text_of_a_macro_is_escaped_once(render):
+    html = _html(render('{% macro name() %}</div> & co{% endmacro %}'
+                        '{% set c = svg.canvas(100, 20) %}{% do c.text(name(), x=0, y=10) %}{{ c }}'))
+    assert '>&lt;/div&gt; &amp; co</tspan>' in html
+
+
+def test_long_chart_labels_end_with_an_ellipsis():
+    long = 'x' * 60
+    spec = parse_spec({'type': 'bar', 'labels': [long, 'short'],
+                       'series': [{'name': long, 'values': [1, 2]}]}, FigureLimits())
+    assert spec.labels == ['x' * 39 + '\u2026', 'short']
+    assert spec.series[0].name == 'x' * 39 + '\u2026'
+
+
+def test_empty_stacked_segment_has_no_label():
+    spec = parse_spec({'type': 'stacked-bar', 'labels': ['a', 'b'], 'valueLabels': 'percent',
+                       'series': [{'values': [0, 1]}, {'values': [3, 3]}]}, FigureLimits())
+    totals = [3.0, 4.0]
+    assert _bar_texts(spec, spec.series[0], totals) == ['', '25%']
+    assert _bar_texts(spec, spec.series[1], totals) == ['100%', '75%']
+
+
 @needs_matplotlib
 @pytest.mark.parametrize('spec', [
     {'type': 'bar', 'labels': [], 'series': []},
@@ -440,6 +476,23 @@ def test_svg_markup_does_not_depend_on_registered_namespaces(figures, monkeypatc
     ET.register_namespace('', '')
     svg = figures.svg.canvas(10, 10).svg
     assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"') and 'ns0' not in svg
+
+
+def test_sanitizer_flattens_a_nested_svg_and_drops_masks():
+    # the shape of d2's output, which WeasyPrint drew as one black dot
+    svg = sanitize_svg(
+        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20">'
+        b'<svg class="d2" width="30" height="20" viewBox="-5 -5 30 20">'
+        b'<mask id="m"><rect fill="white"/></mask><g mask="url(#m)"><rect/></g></svg></svg>',
+        prefix='p-').decode()
+    assert svg == ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 30 20" width="30" '
+                   'height="20" id="p-svg" role="img"><g class="d2"><g><rect/></g></g></svg>')
+
+
+def test_sanitizer_keeps_a_nested_svg_that_scales():
+    svg = sanitize_svg(b'<svg xmlns="http://www.w3.org/2000/svg"><svg width="10" height="10" '
+                       b'viewBox="0 0 20 20"><rect/></svg></svg>', prefix='p-').decode()
+    assert '<svg width="10" height="10" viewBox="0 0 20 20"><rect/></svg>' in svg
 
 
 def test_sanitizer_refuses_entities():

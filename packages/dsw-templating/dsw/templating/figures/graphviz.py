@@ -5,7 +5,7 @@ import re
 
 import markupsafe
 
-from .base import FigureError
+from .base import FigureError, plain_text
 
 
 ENGINES = ('dot', 'neato', 'fdp', 'circo', 'twopi')
@@ -23,7 +23,7 @@ _NUMERAL = re.compile(r'-?(\.\d+|\d+(\.\d*)?)')
 
 def dot_escape(value) -> markupsafe.Markup:
     """Make a text safe inside a double-quoted Graphviz name or label."""
-    text = str(value)
+    text = plain_text(value)
     text = text.replace('\\', '\\\\').replace('"', '\\"')
     text = text.replace('\r\n', '\\n').replace('\n', '\\n').replace('\r', '\\n')
     # Markup, so autoescape does not turn the source into HTML entities

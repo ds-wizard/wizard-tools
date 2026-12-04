@@ -12,7 +12,7 @@ import re
 import typing
 from xml.sax.saxutils import escape, quoteattr
 
-from .base import FigureError
+from .base import FigureError, plain_text
 
 
 if typing.TYPE_CHECKING:
@@ -156,7 +156,7 @@ class _Drawing:
 
     def text(self, content, x, y, size=12, weight='normal', anchor='start', color='#000000',
              max_width=None, max_lines=None):
-        text = '' if content is None else str(content)
+        text = '' if content is None else plain_text(content)
         limit = self._state.limits.max_text_length
         if len(text) > limit:
             _fail(f'Text longer than {limit} characters (limit max_text_length)')

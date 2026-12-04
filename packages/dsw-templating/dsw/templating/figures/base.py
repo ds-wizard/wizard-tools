@@ -27,6 +27,13 @@ CONTENT_TYPES = {
 }
 
 
+def plain_text(value: typing.Any) -> str:
+    """The text of a value; Markup is HTML (a macro's output, say), so its entities are decoded."""
+    if isinstance(value, markupsafe.Markup):
+        return value.unescape()
+    return str(value)
+
+
 class FigureError(jinja2.exceptions.TemplateRuntimeError):
     """A figure that cannot be rendered; fails the document."""
 
