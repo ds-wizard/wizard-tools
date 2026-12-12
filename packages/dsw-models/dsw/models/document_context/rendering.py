@@ -123,6 +123,7 @@ def render_markdown(md_text: str, sanitize: bool = True):
             DSWMarkdownExt(),
             'fenced_code',
             'pymdownx.tilde',
+            'tables',
         ],
         extension_configs={
             # only enable ~~strikethrough~~, keep single ~tilde~ literal

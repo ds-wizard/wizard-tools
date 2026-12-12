@@ -102,5 +102,16 @@ def test_render_markdown_keeps_features():
     assert 'class="language-py"' in result
 
 
+def test_render_markdown_tables():
+    result = render_markdown(
+        '| Institution | Contact |\n'
+        '| :--- | ---: |\n'
+        '| North Archive | [Contact](mailto:north@example.org) |',
+    )
+    assert '<th style="text-align:left">Institution</th>' in result
+    assert '<td style="text-align:right"><a href="mailto:north@example.org"' in result
+    assert '|' not in result
+
+
 def test_render_markdown_none():
     assert render_markdown(None) == ''
