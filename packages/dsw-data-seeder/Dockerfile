@@ -102,15 +102,15 @@ WORKDIR /home/user
 RUN mkdir -p /home/user/data
 
 # Install Python packages
-COPY --from=builder --chown=user:user /app/wheels /home/user/wheels
-COPY --from=workspace-wheels --chown=user:user /app/wheels /home/user/wheels
-
 # uv rather than pip: this unpacks and byte-compiles the whole dependency set,
-# and it runs emulated on every non-native architecture. It is bind-mounted
-# rather than copied so nothing of it remains in the image.
+# and it runs emulated on every non-native architecture. uv and the wheels are
+# bind-mounted rather than copied, so nothing of them remains in the image (a
+# copied file deleted by a later step still ships in the layer that copied it).
 RUN --mount=from=ghcr.io/astral-sh/uv:0.12.24,source=/uv,target=/usr/local/bin/uv \
-    uv pip install --prefix /home/user/.local --no-cache --no-index --compile-bytecode /home/user/wheels/*  \
- && rm -rf /home/user/wheels
+    --mount=from=builder,source=/app/wheels,target=/tmp/wheels/third-party \
+    --mount=from=workspace-wheels,source=/app/wheels,target=/tmp/wheels/workspace \
+    uv pip install --prefix /home/user/.local --no-cache --no-index --compile-bytecode \
+        /tmp/wheels/third-party/* /tmp/wheels/workspace/*
 
 # Run
 CMD ["dsw-data-seeder", "run"]

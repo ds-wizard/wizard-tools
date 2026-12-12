@@ -103,16 +103,16 @@ WORKDIR ${LAMBDA_TASK_ROOT}
 RUN mkdir /tmp/docworker
 COPY packages/dsw-document-worker/data ./data
 
-# Copy Python dependencies
-COPY --from=builder /app/wheels /tmp/wheels
-COPY --from=workspace-wheels /app/wheels /tmp/wheels
-
+# Install Python dependencies
 # uv rather than pip: this unpacks and byte-compiles the whole dependency set,
-# and it runs emulated on every non-native architecture. It is bind-mounted
-# rather than copied so nothing of it remains in the image.
+# and it runs emulated on every non-native architecture. uv and the wheels are
+# bind-mounted rather than copied, so nothing of them remains in the image (a
+# copied file deleted by a later step still ships in the layer that copied it).
 RUN --mount=from=ghcr.io/astral-sh/uv:0.12.24,source=/uv,target=/usr/local/bin/uv \
-    uv pip install --system --no-cache --no-index --compile-bytecode /tmp/wheels/*  \
- && rm -rf /tmp/wheels
+    --mount=from=builder,source=/app/wheels,target=/tmp/wheels/third-party \
+    --mount=from=workspace-wheels,source=/app/wheels,target=/tmp/wheels/workspace \
+    uv pip install --system --no-cache --no-index --compile-bytecode \
+        /tmp/wheels/third-party/* /tmp/wheels/workspace/*
 
 # Copy the Lambda handler
 COPY packages/dsw-document-worker/resources/lambda_handler.py ${LAMBDA_TASK_ROOT}
