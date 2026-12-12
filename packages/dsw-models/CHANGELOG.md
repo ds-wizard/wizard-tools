@@ -24,6 +24,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `check_metamodel_version` accepts every minor version up to the current one, so contexts made
   before an upgrade still render, and rejects newer ones
 
+### Fixed
+
+- `render_markdown` renders pipe tables as HTML tables instead of paragraph text
+
 
 ## [5.1.0]
 
