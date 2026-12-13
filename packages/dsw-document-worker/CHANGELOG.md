@@ -18,6 +18,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Document context metamodel 19.1; contexts of 19.0 are still rendered, newer minor versions are
   rejected
+- Requires Python 3.15
 
 
 ## [5.1.0]

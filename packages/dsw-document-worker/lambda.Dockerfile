@@ -48,7 +48,7 @@ FROM ghcr.io/ds-wizard/python-base:${PYTHON_BASE_VERSION}-docworker-lambda AS bu
 # third-party wheel build - the most expensive layer in the image.
 ENV UV_DYNAMIC_VERSIONING_BYPASS=0.0.0
 
-COPY --from=ghcr.io/astral-sh/uv:0.12.24 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /bin/uv
 
 # Dependency manifests only. This layer is invalidated only when dependencies
 # change, so the expensive third-party wheel build below is reused across
@@ -108,7 +108,7 @@ COPY packages/dsw-document-worker/data ./data
 # and it runs emulated on every non-native architecture. uv and the wheels are
 # bind-mounted rather than copied, so nothing of them remains in the image (a
 # copied file deleted by a later step still ships in the layer that copied it).
-RUN --mount=from=ghcr.io/astral-sh/uv:0.12.24,source=/uv,target=/usr/local/bin/uv \
+RUN --mount=from=ghcr.io/astral-sh/uv:0.13.15,source=/uv,target=/usr/local/bin/uv \
     --mount=from=builder,source=/app/wheels,target=/tmp/wheels/third-party \
     --mount=from=workspace-wheels,source=/app/wheels,target=/tmp/wheels/workspace \
     uv pip install --system --no-cache --no-index --compile-bytecode \

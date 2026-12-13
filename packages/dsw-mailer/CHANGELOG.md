@@ -11,6 +11,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The Wizard's `projectEmailInvitation` template, with a link to `/project-invitations/<hash>`, for people invited to a project by email
 
+### Changed
+
+- Requires Python 3.15
+
 ### Fixed
 
 - The HTML part of the built-in templates escapes the text entered by users, such as names, project names and comments

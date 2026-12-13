@@ -48,7 +48,7 @@ ENV UV_DYNAMIC_VERSIONING_BYPASS=0.0.0
 
 WORKDIR /app
 
-COPY --from=ghcr.io/astral-sh/uv:0.12.24 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /bin/uv
 
 RUN apk add -u build-base gcc \
  && clean
@@ -106,7 +106,7 @@ RUN mkdir -p /home/user/data
 # and it runs emulated on every non-native architecture. uv and the wheels are
 # bind-mounted rather than copied, so nothing of them remains in the image (a
 # copied file deleted by a later step still ships in the layer that copied it).
-RUN --mount=from=ghcr.io/astral-sh/uv:0.12.24,source=/uv,target=/usr/local/bin/uv \
+RUN --mount=from=ghcr.io/astral-sh/uv:0.13.15,source=/uv,target=/usr/local/bin/uv \
     --mount=from=builder,source=/app/wheels,target=/tmp/wheels/third-party \
     --mount=from=workspace-wheels,source=/app/wheels,target=/tmp/wheels/workspace \
     uv pip install --prefix /home/user/.local --no-cache --no-index --compile-bytecode \

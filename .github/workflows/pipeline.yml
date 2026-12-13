@@ -32,7 +32,7 @@ jobs:
         - 'ubuntu-latest'
         - 'windows-latest'
         python-version:
-        - '3.14'
+        - '3.15'
 
     runs-on: ${{ matrix.os }}
 
@@ -206,10 +206,10 @@ jobs:
 
   # dsw-tdk, its only workspace dependency dsw-models and dsw-templating (the
   # rendering library the TDK is meant to use) declare requires-python >=3.12
-  # (unlike the rest of the workspace, which is >=3.14) because the TDK is a CLI
+  # (unlike the rest of the workspace, which is >=3.15) because the TDK is a CLI
   # that end users pip install. They are installed standalone from this checkout
-  # here rather than via `uv sync`, which is bound to the root >=3.14 floor.
-  # Python 3.14 is already covered across all three OSes by the test-worker job
+  # here rather than via `uv sync`, which is bound to the root >=3.15 floor.
+  # Python 3.15 is already covered across all three OSes by the test-worker job
   # above.
   test-tdk-oldest:
     name: Test TDK
@@ -224,6 +224,7 @@ jobs:
         python-version:
         - '3.12'
         - '3.13'
+        - '3.14'
 
     runs-on: ubuntu-latest
 
@@ -305,7 +306,7 @@ jobs:
         - dsw-tdk
         - dsw-templating
         python-version:
-        - "3.14"
+        - "3.15"
 
     steps:
     - name: Check out repository
@@ -393,7 +394,7 @@ jobs:
       uses: astral-sh/setup-uv@v7
       with:
         enable-cache: true
-        python-version: '3.14'
+        python-version: '3.15'
 
     - name: Set up Docker Buildx
       id: buildx
@@ -442,7 +443,7 @@ jobs:
         # third-party wheel build lives. The push below reuses this within the
         # job; later runs reuse it across the whole workflow.
         cache-from: type=gha,scope=${{ env.DOCKER_CACHE_SCOPE }}
-        cache-to: type=gha,scope=${{ env.DOCKER_CACHE_SCOPE }},mode=max
+        cache-to: type=gha,scope=${{ env.DOCKER_CACHE_SCOPE }},mode=max,ignore-error=true
 
     # PREPARE
     - name: Docker login [ghcr.io]
@@ -687,7 +688,7 @@ jobs:
       uses: astral-sh/setup-uv@v7
       with:
         enable-cache: true
-        python-version: '3.14'
+        python-version: '3.15'
 
     - name: Set up Docker Buildx
       id: buildx
@@ -738,7 +739,7 @@ jobs:
         # third-party wheel build lives. The dev/public builds below reuse
         # this within the job; later runs reuse it across the whole workflow.
         cache-from: type=gha,scope=${{ env.DOCKER_CACHE_SCOPE }}
-        cache-to: type=gha,scope=${{ env.DOCKER_CACHE_SCOPE }},mode=max
+        cache-to: type=gha,scope=${{ env.DOCKER_CACHE_SCOPE }},mode=max,ignore-error=true
 
     # PREPARE
     - name: Docker login [ghcr.io]
