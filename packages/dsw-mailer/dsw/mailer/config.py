@@ -210,10 +210,10 @@ class MailerConfigKeys(ConfigKeys):
     experimental = _ExperimentalKeys
 
 
-SMTP_SECURITY_ALIASES = {
+SMTP_SECURITY_ALIASES = frozendict({
     'NONE': 'PLAIN',
     'STARTTLS': 'TLS',
-}
+})
 
 
 class SMTPSecurityMode(enum.Enum):

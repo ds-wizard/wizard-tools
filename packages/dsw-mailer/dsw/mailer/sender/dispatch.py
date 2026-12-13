@@ -16,11 +16,11 @@ if typing.TYPE_CHECKING:
 LOG = logging.getLogger(__name__)
 
 
-SENDERS: dict[MailProvider, BaseMailSender] = {
+SENDERS: frozendict[MailProvider, BaseMailSender] = frozendict({
     MailProvider.SMTP: SMTPSender(),
     MailProvider.AMAZON_SES: AmazonSESSender(),
     MailProvider.NONE: NoProviderSender(),
-}
+})
 
 
 def get_sender(cfg: MailConfig) -> BaseMailSender:
