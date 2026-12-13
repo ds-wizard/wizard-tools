@@ -19,6 +19,8 @@ import os
 import time
 import typing
 
+lazy import boto3
+
 from .parser import InvalidConfigurationError
 
 
@@ -49,7 +51,6 @@ _sessions: dict[tuple[str, str, str], _Session] = {}
 def _get_client():
     global _client  # noqa: PLW0603
     if _client is None:
-        import boto3  # noqa: PLC0415
         _client = boto3.client('appconfigdata')
     return _client
 
