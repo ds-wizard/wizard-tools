@@ -21,7 +21,7 @@ In this monorepo, we manage the following Python packages (each has its own subd
 * [Storage (dsw-storage)](packages/dsw-storage)
 * [Templating (dsw-templating)](packages/dsw-templating)
 
-Libraries are currently kept compatible with Python 3.14 and higher, except for
+Libraries are currently kept compatible with Python 3.15 and higher, except for
 `dsw-templating` that renders document templates also for the TDK (Python 3.12 and higher).
 
 ### Utilities
@@ -36,7 +36,7 @@ Utilities are currently kept compatible with Python 3.12 and higher.
 * [Document Worker (dsw-document-worker)](packages/dsw-document-worker)
 * [Mailer (dsw-mailer)](packages/dsw-mailer)
 
-Workers are currently kept compatible with Python 3.14 and higher.
+Workers are currently kept compatible with Python 3.15 and higher.
 
 ## License
 

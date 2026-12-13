@@ -15,6 +15,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Provenance of project events and replies (`PrefillProvenance`)
 - `DeleteItemEvent` in project events, changes and compiled project content
 - `Question.prefill` and `Reply.provenance` in the document context object model
+- Support for Python 3.15
 
 ### Changed
 

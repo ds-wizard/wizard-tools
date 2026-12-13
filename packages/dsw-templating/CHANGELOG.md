@@ -16,6 +16,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `charts` extra (matplotlib), part of `all`
 - `FigureSettings` (renderer commands and timeouts, `FigureLimits`, fonts) in `RenderSettings`;
   a document fails when it exceeds a limit
+- Support for Python 3.15
 
 ### Changed
 

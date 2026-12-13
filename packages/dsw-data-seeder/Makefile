@@ -41,8 +41,8 @@ lambda-package:
 
 	# 3. Fix postgres library for Lambda
 	$(PIP) install --upgrade --target ./package --python-platform x86_64-manylinux2014 --only-binary :all: "psycopg[binary]"
-	cp package/psycopg_binary/_psycopg.cpython-314-x86_64-linux-gnu.so package/psycopg/_psycopg.so
-	cp package/psycopg_binary/_psycopg.cpython-314-x86_64-linux-gnu.so package/psycopg_binary/_psycopg.so
+	cp package/psycopg_binary/_psycopg.cpython-*-x86_64-linux-gnu.so package/psycopg/_psycopg.so
+	cp package/psycopg_binary/_psycopg.cpython-*-x86_64-linux-gnu.so package/psycopg_binary/_psycopg.so
 
 	# 4. Clean up unnecessary files
 	find package -type d -name "tests" -exec rm -rf {} + || true
