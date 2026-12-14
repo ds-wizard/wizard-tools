@@ -18,7 +18,6 @@ from dsw.models.knowledge_model.migrations import migrate_bundle
 from dsw.models.knowledge_model.package import KnowledgeModelBundle
 from dsw.models.knowledge_model.validation import validate
 from dsw.models.strictness import UnknownKeys, load
-from dsw.models.versions import KM_METAMODEL_VERSION
 
 
 def read_json(path: pathlib.Path):
@@ -37,10 +36,8 @@ def main() -> int:
     args = parser.parse_args()
 
     data = read_json(args.bundle)
-    version = data.get('metamodelVersion')
-    if version != KM_METAMODEL_VERSION:
-        print(f'Migrating from metamodel version {version} to {KM_METAMODEL_VERSION}')
-        data = migrate_bundle(data)
+    # each package is migrated from its own version: a current bundle may hold older packages
+    data = migrate_bundle(data)
 
     unknown_keys = UnknownKeys.IGNORE if args.lenient else UnknownKeys.FORBID
     bundle = load(KnowledgeModelBundle, data, unknown_keys=unknown_keys)

@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `render` supports figures (`graphviz`, `d2`, `chart`, `svg`); `dot`, `d2` and `rsvg-convert` must
   be installed for theirs, and text of the `svg` helper is wrapped with estimated widths
 
+### Fixed
+
+- `generate-context` loads knowledge model bundles whose packages have an older metamodel
+  version than the bundle itself
+
 
 ## [5.1.0]
 
