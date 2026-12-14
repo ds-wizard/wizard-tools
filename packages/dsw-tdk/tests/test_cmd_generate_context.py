@@ -6,9 +6,10 @@ import click.testing
 import pytest
 
 from dsw.models.document_context.validation import validate_context
+from dsw.models.versions import KM_METAMODEL_VERSION
 from dsw.tdk import main
 from dsw.tdk.context import generate
-from dsw.tdk.context.inputs import sample_input
+from dsw.tdk.context.inputs import parse_bundle, sample_input
 from dsw.tdk.context.profiles import PERMISSION_SETS, PROFILE_BY_NAME, PROFILES
 from dsw.tdk.context.sample_km import SAMPLE_KM_PATH, render_sample_km
 
@@ -176,3 +177,17 @@ def test_cli_without_seed_prints_it(tmp_path: pathlib.Path):
     result = run('--sample', '-o', str(tmp_path))
     assert result.exit_code == 0
     assert 'No --seed given, using' in result.output
+
+
+def test_current_bundle_with_an_older_package_is_migrated():
+    # a bundle at the current version may still hold packages at an older one
+    package = {'id': 'org:km:1.0.0', 'name': 'Old KM', 'organizationId': 'org', 'kmId': 'km',
+               'version': '1.0.0', 'metamodelVersion': 1, 'description': 'Old',
+               'createdAt': '2018-01-01T12:00:00Z', 'parentPackageId': None, 'events': [
+                   {'eventType': 'AddKnowledgeModelEvent', 'uuid': '90000000-0000-0000-0000-000000000001',
+                    'path': [], 'kmUuid': '10000000-0000-0000-0000-000000000000', 'name': 'Old KM'},
+               ]}
+    bundle = parse_bundle({'id': 'org:km:1.0.0', 'name': 'Old KM', 'organizationId': 'org', 'kmId': 'km',
+                           'version': '1.0.0', 'metamodelVersion': KM_METAMODEL_VERSION,
+                           'packages': [package]})
+    assert [p.metamodel_version for p in bundle.packages] == [KM_METAMODEL_VERSION]

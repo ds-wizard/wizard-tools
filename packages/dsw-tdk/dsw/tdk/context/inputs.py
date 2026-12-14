@@ -9,7 +9,6 @@ from dsw.models.knowledge_model.bundle import compile_bundle
 from dsw.models.knowledge_model.migrations import migrate_bundle
 from dsw.models.knowledge_model.package import KnowledgeModelBundle
 from dsw.models.strictness import load
-from dsw.models.versions import KM_METAMODEL_VERSION
 
 from .generate import KnowledgeModelInput, input_from_bundle
 from .sample_km import SAMPLE_KM_PATH
@@ -20,8 +19,9 @@ if typing.TYPE_CHECKING:
 
 
 def parse_bundle(data: typing.Any) -> KnowledgeModelBundle:
-    """A bundle from parsed JSON, upgraded first when it has an older metamodel version."""
-    if isinstance(data, dict) and data.get('metamodelVersion') != KM_METAMODEL_VERSION:
+    """A bundle from parsed JSON, its packages upgraded to the current metamodel version first."""
+    # each package is migrated from its own version: a current bundle may hold older packages
+    if isinstance(data, dict):
         data = migrate_bundle(data)
     return load(KnowledgeModelBundle, data)
 
