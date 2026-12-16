@@ -7,16 +7,27 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+## [5.1.0]
+
+Released for version consistency with other Wizard tools.
+
+## [5.0.0]
+
 ### Added
 
-- Methods for downloading and storing document template locales and for storing the document template POT file
 - Methods for downloading and storing mail template locales (`mail-template-locales/<uuid>/`)
 - `head_instance_object` and `store_instance_object` for instance-level objects, which are never prefixed with the tenant (e.g. the default mail POT `mail-templates/mail.pot`); `head_instance_object` returns an `ObjectInfo` with the user metadata and the ETag
-
 
 ### Removed
 
 - `download_locale`: Wizard 5.0 has no `locales/<uuid>/mail.po`; mail translations are mail template locales
+
+## [4.35.0]
+
+### Added
+
+- Methods for downloading and storing document template locales and for storing the document template POT file
 
 ## [4.34.0]
 
@@ -398,7 +409,7 @@ Released for version consistency with other DSW tools.
 - Initiated this library from *dsw-data-seeder* and *dsw-document-worker*
 
 
-[Unreleased]: /../../compare/v4.34.0...main
+[Unreleased]: /../../compare/v5.1.0...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -491,3 +502,6 @@ Released for version consistency with other DSW tools.
 [4.32.0]: /../../tree/v4.32.0
 [4.33.0]: /../../tree/v4.33.0
 [4.34.0]: /../../tree/v4.34.0
+[4.35.0]: /../../tree/v4.35.0
+[5.0.0]: /../../tree/v5.0.0
+[5.1.0]: /../../tree/v5.1.0

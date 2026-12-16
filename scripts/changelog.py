@@ -3,7 +3,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).parent.parent
 PKGS = ROOT / 'packages'
-INFO = 'Released for version consistency with other DSW tools.'
+INFO = 'Released for version consistency with other Wizard tools.'
 
 
 if __name__ == '__main__':
@@ -23,6 +23,10 @@ if __name__ == '__main__':
         changelog = changelog.replace(
             f'\n\n## [{prev_version}]\n',
             f'\n## [{prev_version}]\n'
+        )
+        changelog = changelog.replace(
+            f'/compare/v{prev_version}...main',
+            f'/compare/v{next_version}...main'
         )
         changelog = changelog.replace(
             f'[{prev_version}]: /../../tree/v{prev_version}\n',
