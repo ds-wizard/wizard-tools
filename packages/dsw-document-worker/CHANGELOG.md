@@ -8,6 +8,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 
+## [5.1.1]
+
+### Fixed
+
+- Updated the Docker base image (Python 3.14.11, Alpine 3.25) due to a vulnerability: [CVE-2026-58016](https://nvd.nist.gov/vuln/detail/CVE-2026-58016)
+
 ## [5.1.0]
 
 ### Fixed
@@ -631,7 +637,7 @@ Released for version consistency with other DSW tools.
 - Moved from [ds-wizard/document-worker](https://github.com/ds-wizard/document-worker) to the monorepo
 
 
-[Unreleased]: /../../compare/v5.1.0...main
+[Unreleased]: /../../compare/v5.1.1...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -727,3 +733,4 @@ Released for version consistency with other DSW tools.
 [4.35.0]: /../../tree/v4.35.0
 [5.0.0]: /../../tree/v5.0.0
 [5.1.0]: /../../tree/v5.1.0
+[5.1.1]: /../../tree/v5.1.1

@@ -8,6 +8,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 
+## [5.1.1]
+
+### Fixed
+
+- Updated the Docker base image (Python 3.14.11, Alpine 3.25) due to a vulnerability: [CVE-2026-4738](https://nvd.nist.gov/vuln/detail/CVE-2026-4738)
+
 ## [5.1.0]
 
 Released for version consistency with other Wizard tools.
@@ -484,7 +490,7 @@ Released for version consistency with other DSW tools.
 - Initiated DSW Data Seeder project
 
 
-[Unreleased]: /../../compare/v5.1.0...main
+[Unreleased]: /../../compare/v5.1.1...main
 [3.10.0]: https://github.com/ds-wizard/data-seeder/tree/v3.10.0
 [3.11.0]: https://github.com/ds-wizard/data-seeder/tree/v3.11.0
 [3.12.0]: https://github.com/ds-wizard/data-seeder/tree/v3.12.0
@@ -586,3 +592,4 @@ Released for version consistency with other DSW tools.
 [4.35.0]: /../../tree/v4.35.0
 [5.0.0]: /../../tree/v5.0.0
 [5.1.0]: /../../tree/v5.1.0
+[5.1.1]: /../../tree/v5.1.1

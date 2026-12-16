@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [5.1.1]
+
+### Fixed
+
+- Updated the Docker base image (Python 3.14.11, Alpine 3.25) due to a vulnerability: [CVE-2026-4738](https://nvd.nist.gov/vuln/detail/CVE-2026-4738)
+
 ## [5.1.0]
 
 Released for version consistency with other Wizard tools.
@@ -677,7 +683,7 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 - `verify` for checking template metadata
 - `package` for creating an importable ZIP package from local project
 
-[Unreleased]: /../../compare/v5.1.0...main
+[Unreleased]: /../../compare/v5.1.1...main
 [2.8.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.0
 [2.8.1]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.1
 [2.9.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.9.0
@@ -798,3 +804,4 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 [4.35.0]: /../../tree/v4.35.0
 [5.0.0]: /../../tree/v5.0.0
 [5.1.0]: /../../tree/v5.1.0
+[5.1.1]: /../../tree/v5.1.1

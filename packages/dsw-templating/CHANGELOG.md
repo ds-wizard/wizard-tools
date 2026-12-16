@@ -8,6 +8,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 
+## [5.1.1]
+
+Released for version consistency with other Wizard tools.
+
 ## [5.1.0]
 
 Released for version consistency with other Wizard tools.
@@ -50,7 +54,8 @@ Released for version consistency with other Wizard tools.
 - Plugins use the `dsw-templating` pluggy project and the `dsw_templating_plugins` entry point
 - The `pandoc-docx-pagebreakpy` Pandoc filter is a command of this package (`docx` extra) instead of a separate addon installed only in the document worker image
 
-[Unreleased]: /../../compare/v5.1.0...main
+[Unreleased]: /../../compare/v5.1.1...main
 [4.35.0]: /../../tree/v4.35.0
 [5.0.0]: /../../tree/v5.0.0
 [5.1.0]: /../../tree/v5.1.0
+[5.1.1]: /../../tree/v5.1.1
