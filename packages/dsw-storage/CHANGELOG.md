@@ -11,6 +11,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Requires Python 3.15
 
+### Fixed
+
+- Uploads to older MinIO releases, which failed with `MissingContentLength`; checksums are sent and validated only when the operation requires them
+
 
 ## [5.1.0]
 
