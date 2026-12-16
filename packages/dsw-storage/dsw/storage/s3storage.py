@@ -55,6 +55,9 @@ class S3Storage:
             config=botocore.client.Config(
                 signature_version='s3v4',
                 s3={'addressing_style': 'path'},
+                # Older MinIO rejects the checksums that boto3 adds by default
+                request_checksum_calculation='when_required',
+                response_checksum_validation='when_required',
             ),
         )
 

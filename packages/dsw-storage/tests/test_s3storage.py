@@ -1,4 +1,5 @@
 import pathlib
+import types
 
 import pytest
 from botocore.stub import ANY, Stubber
@@ -11,8 +12,8 @@ TENANT = '11111111-0000-0000-0000-000000000001'
 LOCALE = '22222222-0000-0000-0000-000000000001'
 
 
-def make_storage(*, multi_tenant: bool) -> S3Storage:
-    return S3Storage(cfg=S3Config(url='http://s3.example.org', username='key', password='secret',
+def make_storage(*, multi_tenant: bool, url: str = 'http://s3.example.org') -> S3Storage:
+    return S3Storage(cfg=S3Config(url=url, username='key', password='secret',
                                   bucket='wizard', region='eu-central-1'),
                      multi_tenant=multi_tenant)
 
@@ -36,10 +37,11 @@ def test_store_mail_template_locale_is_tenant_prefixed(storage: S3Storage):
 
 def test_download_missing_mail_template_locale(storage: S3Storage, tmp_path: pathlib.Path):
     with Stubber(storage.client) as stub:
-        stub.add_client_error('head_object', service_error_code='404', http_status_code=404,
+        stub.add_client_error('get_object', service_error_code='NoSuchKey', http_status_code=404,
                               expected_params={
                                   'Bucket': 'wizard',
                                   'Key': f'{TENANT}/mail-template-locales/{LOCALE}/mail.mo',
+                                  'Range': ANY,
                               })
         assert not storage.download_mail_template_locale(
             tenant_uuid=TENANT, locale_uuid=LOCALE, file_name='mail.mo',
@@ -69,3 +71,21 @@ def test_head_missing_instance_object(storage: S3Storage):
         stub.add_client_error('head_object', service_error_code='404', http_status_code=404,
                               expected_params={'Bucket': 'wizard', 'Key': ANY})
         assert storage.head_instance_object(object_name='mail-templates/mail.pot') is None
+
+
+@pytest.mark.parametrize('url', ['http://s3.example.org', 'https://s3.example.org'])
+def test_upload_has_content_length_and_no_checksum(url: str):
+    storage = make_storage(multi_tenant=True, url=url)
+    sent = []
+
+    def respond(request, **_):
+        sent.append(request)
+        return types.SimpleNamespace(status_code=200, headers={}, content=b'')
+
+    storage.client.meta.events.register('before-send.s3.PutObject', respond)
+    storage.store_document(tenant_uuid=TENANT, file_name='doc', content_type='text/plain',
+                           data=b'data')
+    headers = {key.lower(): value for key, value in sent[0].headers.items()}
+    assert headers['content-length'] in ('4', b'4')
+    assert 'transfer-encoding' not in headers
+    assert not [key for key in headers if key.startswith(('x-amz-checksum', 'x-amz-trailer'))]
