@@ -13,6 +13,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Updated the Docker base image (Python 3.14.11, Alpine 3.25) due to vulnerabilities: [CVE-2026-115557](https://nvd.nist.gov/vuln/detail/CVE-2026-115557), [CVE-2026-4738](https://nvd.nist.gov/vuln/detail/CVE-2026-4738)
+- Updated `dnspython` to 2.9.2 due to a vulnerability, see the [security advisory](https://github.com/advisories/GHSA-vvf4-9x63-8xvv)
 
 ## [5.0.0]
 
