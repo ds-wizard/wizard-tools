@@ -629,9 +629,9 @@ jobs:
           type=semver,pattern={{version}}
           type=semver,pattern={{major}}.{{minor}}
           type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
-        # See the note on the non-lambda images: `latest` tracks releases.
+        # `latest` is the non-lambda image; the suffix does not apply to it.
         flavor: |
-            latest=auto
+            latest=false
             suffix=${{ env.DOCKER_META_SUFFIX_LAMBDA }}
 
     - name: Docker build+push [public]
