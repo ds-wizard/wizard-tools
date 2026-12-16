@@ -121,8 +121,8 @@ fixes relevant to them and carry their own patch tags.
 If a maintenance branch is deleted, recreate it from its highest `vX.Y.Z` patch tag, or from `vX.Y.0` if no patch
 has been released yet.
 
-Note that `latest` on Docker Hub follows `latest=auto`, which does not compare versions — a patch tag on an older
-line moves it, and it must be repointed by hand afterwards.
+On Docker Hub, `latest` moves only with the newest release and `X` only with the newest release of major X
+(`scripts/floating-tags.py`), so a patch tag on an older line leaves them alone.
 
 ### Version Number in Files
 

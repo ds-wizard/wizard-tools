@@ -77,7 +77,8 @@ jobs:
         C:\msys64\usr\bin\bash -lc 'pacman -S mingw-w64-x86_64-ttf-dejavu mingw-w64-x86_64-pango mingw-w64-x86_64-ghostscript mingw-w64-x86_64-graphviz mingw-w64-x86_64-librsvg --noconfirm'
         xcopy "C:\msys64\mingw64\share\fonts\TTF" "C:\Users\runneradmin\.fonts" /e /i
         echo "C:\msys64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH
-        rm C:\msys64\mingw64\bin\python.exe
+        # Only some runner images install it as a dependency
+        rm C:\msys64\mingw64\bin\python.exe -ErrorAction Ignore
 
     - name: Install d2 (Windows)
       if: matrix.os == 'windows-latest'
@@ -559,6 +560,8 @@ jobs:
     steps:
     - name: Check out repository
       uses: actions/checkout@v7
+      with:
+          fetch-depth: 0
 
     - name: Get Docker image name
       id: docker-image-name
@@ -614,6 +617,13 @@ jobs:
         docker buildx imagetools inspect "${tags[0]}"
 
     # PUBLIC IMAGES
+    # Only the newest release moves `latest`, and only the newest of its major
+    # the major tag (scripts/floating-tags.py).
+    - name: Floating tags
+      id: floating
+      run: |
+        python3 scripts/floating-tags.py "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+
     - name: Docker meta [public]
       id: meta-public
       uses: docker/metadata-action@v6
@@ -623,17 +633,13 @@ jobs:
         # `latest` follows releases, not the branch. It used to be pinned to
         # main, which meant "the newest release" only while main moved at
         # release time; main now advances with ordinary development, so that
-        # rule would publish unreleased builds as latest. latest=auto applies it
-        # to a semver tag that is not a prerelease.
-        #
-        # A hotfix tag on an older line also moves `latest`, because latest=auto
-        # does not compare versions - repoint it by hand after one.
+        # rule would publish unreleased builds as latest.
         flavor: |
-          latest=auto
+          latest=${{ steps.floating.outputs.LATEST }}
         tags: |
           type=semver,pattern={{version}}
           type=semver,pattern={{major}}.{{minor}}
-          type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+          type=semver,pattern={{major}},enable=${{ steps.floating.outputs.MAJOR == 'true' && !startsWith(github.ref, 'refs/tags/v0.') }}
 
     - name: Docker manifest [public]
       if: steps.meta-public.outputs.tags != ''
@@ -785,6 +791,13 @@ jobs:
         cache-from: type=gha,scope=${{ env.DOCKER_CACHE_SCOPE }}
 
     # PUBLIC IMAGES
+    # Only the newest release moves `latest`, and only the newest of its major
+    # the major tag (scripts/floating-tags.py).
+    - name: Floating tags
+      id: floating
+      run: |
+        python3 scripts/floating-tags.py "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+
     - name: Docker meta [public]
       id: meta-public
       if: github.event_name != 'pull_request'
@@ -795,10 +808,10 @@ jobs:
         tags: |
           type=semver,pattern={{version}}
           type=semver,pattern={{major}}.{{minor}}
-          type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
-        # See the note on the non-lambda images: `latest` tracks releases.
+          type=semver,pattern={{major}},enable=${{ steps.floating.outputs.MAJOR == 'true' && !startsWith(github.ref, 'refs/tags/v0.') }}
+        # `latest` is the non-lambda image; the suffix does not apply to it.
         flavor: |
-            latest=auto
+            latest=false
             suffix=${{ env.DOCKER_META_SUFFIX_LAMBDA }}
 
     - name: Docker build+push [public]
