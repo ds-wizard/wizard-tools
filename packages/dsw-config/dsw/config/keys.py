@@ -260,13 +260,14 @@ class _S3Keys(ConfigKeysContainer):
     username = ConfigKey(
         yaml_path=['s3', 'username'],
         var_names=['S3_USERNAME'],
-        default='minio',
+        # empty = the AWS credential chain
+        default='',
         cast=cast_str,
     )
     password = ConfigKey(
         yaml_path=['s3', 'password'],
         var_names=['S3_PASSWORD'],
-        default='minioPassword',
+        default='',
         cast=cast_str,
     )
 

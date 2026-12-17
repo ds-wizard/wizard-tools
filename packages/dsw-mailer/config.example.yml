@@ -4,6 +4,7 @@ database:
 
 s3:
   url: http://minio:9000
+  # username: empty = the AWS credential chain (e.g. the Lambda role)
   username: minio
   password: minio
   bucket: engine-wizard
@@ -31,6 +32,7 @@ mail:
     # SMTP connection timeout (default: 5 seconds)
     timeout: 5
   amazonSes:
+    # accessKeyId, secretAccessKey: empty = aws section, then the AWS credential chain
     accessKeyId:
     secretAccessKey:
     region:

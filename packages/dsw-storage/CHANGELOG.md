@@ -8,6 +8,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 
+## [5.0.2]
+
+### Added
+
+- Without an S3 username, the client takes its credentials from the AWS credential chain (environment variables with a session token, container or instance role), e.g. a Lambda execution role
+
 ## [5.0.1]
 
 Released for version consistency with other Wizard tools.
@@ -409,7 +415,7 @@ Released for version consistency with other DSW tools.
 - Initiated this library from *dsw-data-seeder* and *dsw-document-worker*
 
 
-[Unreleased]: /../../compare/v5.0.1...main
+[Unreleased]: /../../compare/v5.0.2...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -505,3 +511,4 @@ Released for version consistency with other DSW tools.
 [4.35.0]: /../../tree/v4.35.0
 [5.0.0]: /../../tree/v5.0.0
 [5.0.1]: /../../tree/v5.0.1
+[5.0.2]: /../../tree/v5.0.2

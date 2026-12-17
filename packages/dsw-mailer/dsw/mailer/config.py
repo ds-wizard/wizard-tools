@@ -307,7 +307,7 @@ class MailAmazonSESConfig:
     region: str | None = None
 
     def has_credentials(self) -> bool:
-        return self.access_key_id is not None and self.secret_access_key is not None
+        return bool(self.access_key_id) and bool(self.secret_access_key)
 
 
 class MailConfig(ConfigModel):

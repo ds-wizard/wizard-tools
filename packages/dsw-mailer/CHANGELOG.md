@@ -8,6 +8,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 
+## [5.0.2]
+
+### Added
+
+- Amazon SES without access keys: when neither the mail settings nor the `aws` section give them, the client takes its credentials from the AWS credential chain, e.g. a Lambda execution role; keys in a tenant's own mail settings still take precedence
+
 ## [5.0.1]
 
 ### Fixed
@@ -512,7 +518,7 @@ Released for version consistency with other DSW tools.
 - Moved from [ds-wizard/mailer](https://github.com/ds-wizard/mailer) to the monorepo
 
 
-[Unreleased]: /../../compare/v5.0.1...main
+[Unreleased]: /../../compare/v5.0.2...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -608,3 +614,4 @@ Released for version consistency with other DSW tools.
 [4.35.0]: /../../tree/v4.35.0
 [5.0.0]: /../../tree/v5.0.0
 [5.0.1]: /../../tree/v5.0.1
+[5.0.2]: /../../tree/v5.0.2
