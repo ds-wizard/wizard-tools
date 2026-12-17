@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [5.1.2]
+
+Released for version consistency with other Wizard tools.
+
 ## [5.1.1]
 
 ### Fixed
@@ -683,7 +687,7 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 - `verify` for checking template metadata
 - `package` for creating an importable ZIP package from local project
 
-[Unreleased]: /../../compare/v5.1.1...main
+[Unreleased]: /../../compare/v5.1.2...main
 [2.8.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.0
 [2.8.1]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.1
 [2.9.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.9.0
@@ -805,3 +809,4 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 [5.0.0]: /../../tree/v5.0.0
 [5.1.0]: /../../tree/v5.1.0
 [5.1.1]: /../../tree/v5.1.1
+[5.1.2]: /../../tree/v5.1.2
