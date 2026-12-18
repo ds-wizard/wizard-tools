@@ -89,3 +89,43 @@ def test_upload_has_content_length_and_no_checksum(url: str):
     assert headers['content-length'] in ('4', b'4')
     assert 'transfer-encoding' not in headers
     assert not [key for key in headers if key.startswith(('x-amz-checksum', 'x-amz-trailer'))]
+
+
+@pytest.fixture
+def role_credentials(monkeypatch, tmp_path):
+    """What the Lambda runtime puts in the environment for the execution role."""
+    monkeypatch.setenv('AWS_ACCESS_KEY_ID', 'role-key')
+    monkeypatch.setenv('AWS_SECRET_ACCESS_KEY', 'role-secret')
+    monkeypatch.setenv('AWS_SESSION_TOKEN', 'role-token')
+    monkeypatch.setenv('AWS_CONFIG_FILE', str(tmp_path / 'config'))
+    monkeypatch.setenv('AWS_SHARED_CREDENTIALS_FILE', str(tmp_path / 'credentials'))
+    monkeypatch.delenv('AWS_PROFILE', raising=False)
+
+
+def signed_by(storage: S3Storage) -> tuple[str, str | None]:
+    """The access key that signs an upload and its session token."""
+    sent = []
+
+    def respond(request, **_):
+        sent.append(request)
+        return types.SimpleNamespace(status_code=200, headers={}, content=b'')
+
+    storage.client.meta.events.register('before-send.s3.PutObject', respond)
+    storage.store_instance_object(object_name='file', content_type='text/plain', data=b'data')
+    headers = {key.lower(): value.decode() if isinstance(value, bytes) else value
+               for key, value in sent[0].headers.items()}
+    access_key = headers['authorization'].split('Credential=')[1].split('/')[0]
+    return access_key, headers.get('x-amz-security-token')
+
+
+def test_configured_keys_sign_requests(role_credentials):
+    assert signed_by(make_storage(multi_tenant=False)) == ('key', None)
+
+
+@pytest.mark.parametrize('password', ['', 'ignored'])
+def test_without_username_uses_the_role(role_credentials, password: str):
+    storage = S3Storage(cfg=S3Config(url='https://s3.eu-central-1.amazonaws.com', username='',
+                                     password=password, bucket='wizard',
+                                     region='eu-central-1'),
+                        multi_tenant=False)
+    assert signed_by(storage) == ('role-key', 'role-token')

@@ -10,6 +10,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Requires Python 3.15
+- `s3.username` and `s3.password` (`S3_USERNAME`, `S3_PASSWORD`) default to empty instead of `minio` and `minioPassword`, so that a worker without them uses the AWS credential chain
 
 
 ## [5.1.0]

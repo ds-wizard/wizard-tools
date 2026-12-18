@@ -106,3 +106,27 @@ def test_sentry_defaults():
 
 def test_sentry_environment_defaults_to_development():
     assert make_parser().sentry.environment == 'development'
+
+
+def test_s3_without_credentials():
+    s3 = make_parser(MINIMAL_CONFIG + 's3:\n  url: https://s3.example.org\n').s3
+    assert s3.username == ''
+    assert s3.password == ''
+
+
+def test_s3_credentials(monkeypatch):
+    monkeypatch.setenv('S3_PASSWORD', 'secret')
+    s3 = make_parser(MINIMAL_CONFIG + 's3:\n  username: key\n').s3
+    assert (s3.username, s3.password) == ('key', 'secret')
+
+
+def test_empty_s3_username_from_env_wins_over_yaml(monkeypatch):
+    monkeypatch.setenv('S3_USERNAME', '')
+    assert make_parser(MINIMAL_CONFIG + 's3:\n  username: key\n').s3.username == ''
+
+
+def test_aws_without_keys():
+    aws = make_parser().aws
+    assert aws.access_key_id is None
+    assert aws.secret_access_key is None
+    assert not aws.has_credentials

@@ -10,6 +10,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - The Wizard's `projectEmailInvitation` template, with a link to `/project-invitations/<hash>`, for people invited to a project by email
+- Amazon SES without access keys: when neither the mail settings nor the `aws` section give them, the client takes its credentials from the AWS credential chain, e.g. a Lambda execution role; keys in a tenant's own mail settings still take precedence
 
 ### Changed
 
