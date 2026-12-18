@@ -19,6 +19,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Document context metamodel 19.1; contexts of 19.0 are still rendered, newer minor versions are
   rejected
 - Requires Python 3.15
+- Without `s3.username` and `s3.password` (`S3_USERNAME`, `S3_PASSWORD`), the worker uses the AWS credential chain instead of the former defaults `minio` and `minioPassword`; set them if you relied on those
 
 
 ## [5.1.0]

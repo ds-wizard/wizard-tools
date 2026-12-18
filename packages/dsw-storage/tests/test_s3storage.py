@@ -92,11 +92,11 @@ def test_upload_has_content_length_and_no_checksum(url: str):
 
 
 @pytest.fixture
-def role_credentials(monkeypatch, tmp_path):
-    """What the Lambda runtime puts in the environment for the execution role."""
-    monkeypatch.setenv('AWS_ACCESS_KEY_ID', 'role-key')
-    monkeypatch.setenv('AWS_SECRET_ACCESS_KEY', 'role-secret')
-    monkeypatch.setenv('AWS_SESSION_TOKEN', 'role-token')
+def chain_credentials(monkeypatch, tmp_path):
+    """Credentials for the AWS credential chain to find in the environment."""
+    monkeypatch.setenv('AWS_ACCESS_KEY_ID', 'chain-key')
+    monkeypatch.setenv('AWS_SECRET_ACCESS_KEY', 'chain-secret')
+    monkeypatch.setenv('AWS_SESSION_TOKEN', 'chain-token')
     monkeypatch.setenv('AWS_CONFIG_FILE', str(tmp_path / 'config'))
     monkeypatch.setenv('AWS_SHARED_CREDENTIALS_FILE', str(tmp_path / 'credentials'))
     monkeypatch.delenv('AWS_PROFILE', raising=False)
@@ -118,14 +118,14 @@ def signed_by(storage: S3Storage) -> tuple[str, str | None]:
     return access_key, headers.get('x-amz-security-token')
 
 
-def test_configured_keys_sign_requests(role_credentials):
+def test_configured_keys_sign_requests(chain_credentials):
     assert signed_by(make_storage(multi_tenant=False)) == ('key', None)
 
 
 @pytest.mark.parametrize('password', ['', 'ignored'])
-def test_without_username_uses_the_role(role_credentials, password: str):
+def test_without_username_uses_the_credential_chain(chain_credentials, password: str):
     storage = S3Storage(cfg=S3Config(url='https://s3.eu-central-1.amazonaws.com', username='',
                                      password=password, bucket='wizard',
                                      region='eu-central-1'),
                         multi_tenant=False)
-    assert signed_by(storage) == ('role-key', 'role-token')
+    assert signed_by(storage) == ('chain-key', 'chain-token')

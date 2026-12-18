@@ -1,4 +1,5 @@
 import types
+import urllib.parse
 
 import boto3
 import pytest
@@ -20,11 +21,11 @@ SES_RESPONSE = (b'<SendRawEmailResponse><SendRawEmailResult><MessageId>1</Messag
 
 
 @pytest.fixture(autouse=True)
-def _role_credentials(monkeypatch, tmp_path):
-    """What the Lambda runtime puts in the environment for the execution role."""
-    monkeypatch.setenv('AWS_ACCESS_KEY_ID', 'role-key')
-    monkeypatch.setenv('AWS_SECRET_ACCESS_KEY', 'role-secret')
-    monkeypatch.setenv('AWS_SESSION_TOKEN', 'role-token')
+def _chain_credentials(monkeypatch, tmp_path):
+    """Credentials for the AWS credential chain to find in the environment."""
+    monkeypatch.setenv('AWS_ACCESS_KEY_ID', 'chain-key')
+    monkeypatch.setenv('AWS_SECRET_ACCESS_KEY', 'chain-secret')
+    monkeypatch.setenv('AWS_SESSION_TOKEN', 'chain-token')
     monkeypatch.setenv('AWS_CONFIG_FILE', str(tmp_path / 'config'))
     monkeypatch.setenv('AWS_SHARED_CREDENTIALS_FILE', str(tmp_path / 'credentials'))
     monkeypatch.delenv('AWS_PROFILE', raising=False)
@@ -91,9 +92,9 @@ def test_configured_keys(sent):
 
 
 @pytest.mark.parametrize('key', [None, ''])
-def test_without_keys_uses_the_role(sent, key):
+def test_without_keys_uses_the_credential_chain(sent, key):
     send(ses_config(key, key))
-    assert signed_by(sent[0]) == ('role-key', 'role-token')
+    assert signed_by(sent[0]) == ('chain-key', 'chain-token')
 
 
 def test_aws_section_fills_in_keys_and_region(sent):
@@ -102,15 +103,15 @@ def test_aws_section_fills_in_keys_and_region(sent):
                              region='eu-west-1'))
     send(cfg)
     assert signed_by(sent[0]) == ('aws-key', None)
-    assert 'email.eu-west-1.amazonaws.com' in sent[0].url
+    assert urllib.parse.urlsplit(sent[0].url).hostname == 'email.eu-west-1.amazonaws.com'
 
 
 @pytest.mark.parametrize('key', [None, ''])
-def test_empty_aws_section_uses_the_role(sent, key):
+def test_empty_aws_section_uses_the_credential_chain(sent, key):
     cfg = ses_config()
     cfg.update_aws(AWSConfig(access_key_id=key, secret_access_key=key, region='eu-central-1'))
     send(cfg)
-    assert signed_by(sent[0]) == ('role-key', 'role-token')
+    assert signed_by(sent[0]) == ('chain-key', 'chain-token')
 
 
 @pytest.mark.parametrize('aws_key', [None, 'aws-key'])
@@ -121,16 +122,27 @@ def test_tenant_keys_take_precedence(sent, aws_key):
     )
     send(merge_mail_configs(cfg, tenant_config('tenant-key', 'secret', 'eu-west-1')))
     assert signed_by(sent[0]) == ('tenant-key', None)
-    assert 'email.eu-west-1.amazonaws.com' in sent[0].url
+    assert urllib.parse.urlsplit(sent[0].url).hostname == 'email.eu-west-1.amazonaws.com'
 
 
-def test_tenant_without_keys_uses_the_role(sent):
+def test_tenant_without_keys_uses_the_credential_chain(sent):
     cfg = types.SimpleNamespace(
         mail=ses_config(),
         aws=AWSConfig(access_key_id=None, secret_access_key=None, region='eu-central-1'),
     )
     send(merge_mail_configs(cfg, tenant_config(None, None, None)))
-    assert signed_by(sent[0]) == ('role-key', 'role-token')
+    assert signed_by(sent[0]) == ('chain-key', 'chain-token')
+
+
+@pytest.mark.parametrize('aws_key', [None, 'aws-key'])
+@pytest.mark.parametrize(('key', 'secret'), [('tenant-key', None), ('', 'secret')])
+def test_incomplete_tenant_keys_are_rejected(aws_key, key, secret):
+    cfg = types.SimpleNamespace(
+        mail=ses_config(),
+        aws=AWSConfig(access_key_id=aws_key, secret_access_key=aws_key, region='eu-central-1'),
+    )
+    with pytest.raises(ValueError, match='Incomplete credentials'):
+        send(merge_mail_configs(cfg, tenant_config(key, secret, 'eu-west-1')))
 
 
 @pytest.mark.parametrize(('key', 'secret'), [('KEY', None), ('', 'secret')])

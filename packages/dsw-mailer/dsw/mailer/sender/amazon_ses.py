@@ -20,7 +20,7 @@ class AmazonSESSender(BaseMailSender):
 
     @staticmethod
     def validate_config(cfg: MailConfig):
-        # Without keys, boto3 finds the credentials itself (e.g. the Lambda role)
+        # Without keys, boto3 uses the AWS credential chain
         if bool(cfg.amazon_ses.access_key_id) != bool(cfg.amazon_ses.secret_access_key):
             raise ValueError('Incomplete credentials for Amazon SES')
         if not cfg.amazon_ses.region:

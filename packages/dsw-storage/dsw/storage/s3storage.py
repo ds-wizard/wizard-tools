@@ -46,8 +46,7 @@ class S3Storage:
     def __init__(self, *, cfg: S3Config, multi_tenant: bool):
         self.cfg = cfg
         self.multi_tenant = multi_tenant
-        # Without a username, boto3 finds the credentials itself (environment
-        # with a session token, container or instance role) and refreshes them
+        # Without a username, boto3 uses the AWS credential chain
         has_keys = bool(self.cfg.username)
         self.client = boto3.client(
             's3',

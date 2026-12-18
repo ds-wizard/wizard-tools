@@ -9,7 +9,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Without an S3 username, the client takes its credentials from the AWS credential chain (environment variables with a session token, container or instance role), e.g. a Lambda execution role
+- Without an S3 username, the client uses the AWS credential chain
 
 ### Changed
 

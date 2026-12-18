@@ -10,11 +10,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - The Wizard's `projectEmailInvitation` template, with a link to `/project-invitations/<hash>`, for people invited to a project by email
-- Amazon SES without access keys: when neither the mail settings nor the `aws` section give them, the client takes its credentials from the AWS credential chain, e.g. a Lambda execution role; keys in a tenant's own mail settings still take precedence
+- Amazon SES without access keys: when neither the mail settings nor the `aws` section give them, the client uses the AWS credential chain; keys in a tenant's own mail settings still take precedence, and an access key without its secret (or the other way round) is rejected
 
 ### Changed
 
 - Requires Python 3.15
+- Without `s3.username` and `s3.password` (`S3_USERNAME`, `S3_PASSWORD`), the worker uses the AWS credential chain instead of the former defaults `minio` and `minioPassword`; set them if you relied on those
 
 ### Fixed
 

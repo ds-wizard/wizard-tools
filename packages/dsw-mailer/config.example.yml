@@ -4,7 +4,7 @@ database:
 
 s3:
   url: http://minio:9000
-  # username: empty = the AWS credential chain (e.g. the Lambda role)
+  # username: empty = the AWS credential chain
   username: minio
   password: minio
   bucket: engine-wizard

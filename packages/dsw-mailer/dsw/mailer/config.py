@@ -346,7 +346,8 @@ class MailConfig(ConfigModel):
 
     def update_aws(self, aws: AWSConfig):
         if self.provider == MailProvider.AMAZON_SES:
-            if not self.amazon_ses.has_credentials():
+            # an incomplete pair stays, so that the sender rejects it
+            if not self.amazon_ses.access_key_id and not self.amazon_ses.secret_access_key:
                 self.amazon_ses.access_key_id = aws.access_key_id
                 self.amazon_ses.secret_access_key = aws.secret_access_key
             if self.amazon_ses.region is None:
