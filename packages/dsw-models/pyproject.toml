@@ -45,7 +45,7 @@ Documentation = "https://guide.ds-wizard.org"
 Issues = "https://github.com/ds-wizard/ds-wizard/issues"
 
 [build-system]
-requires = ["hatchling==1.32.0", "uv-dynamic-versioning==0.14.1"]
+requires = ["hatchling==1.33.0", "uv-dynamic-versioning==0.14.1"]
 build-backend = "hatchling.build"
 
 

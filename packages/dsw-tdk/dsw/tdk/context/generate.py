@@ -9,7 +9,7 @@ inputs, seed and TDK version give the same bytes. Every generated context passes
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import hashlib
 import json
 import operator
@@ -40,7 +40,7 @@ if typing.TYPE_CHECKING:
 
 Source = typing.Literal['project', 'km-editor']
 
-DEFAULT_NOW = datetime.datetime(2025, 1, 1, tzinfo=datetime.UTC)
+DEFAULT_NOW = dt.datetime(2025, 1, 1, tzinfo=dt.UTC)
 TODO_LABEL = '615b9028-5e3f-414f-b245-12d2ae2eeb20'
 CLIENT_URL = 'https://wizard.example.org'
 #: the `config` keys of document context 19.0, which `-D` may set
@@ -99,7 +99,7 @@ class Options:
     profile: Profile
     variant: int = 0
     seed: int = 0
-    now: datetime.datetime = DEFAULT_NOW
+    now: dt.datetime = DEFAULT_NOW
     source: Source = 'project'
     #: `-D` values for `config` (keys from CONFIG_KEYS)
     config: dict[str, str] = dataclasses.field(default_factory=dict)
@@ -159,7 +159,7 @@ class _Generator:
         return str(_seeded_uuid(self.rng))
 
     def time(self, days_ago: float) -> str:
-        return format_timestamp(self.options.now - datetime.timedelta(days=days_ago))
+        return format_timestamp(self.options.now - dt.timedelta(days=days_ago))
 
     def count(self, bounds: tuple[int, int]) -> int:
         return self.rng.randint(*bounds)

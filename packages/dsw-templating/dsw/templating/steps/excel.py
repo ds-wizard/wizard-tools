@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import base64
-import datetime
+import datetime as dt
 import io
 import json
 import pathlib
@@ -68,7 +68,7 @@ def _cell_writer_datetime(worksheet: Worksheet, pos_args: _CellPos, item, cell_f
     try:
         value = dateutil.parser.parse(item['value'])
     except Exception:
-        value = datetime.datetime.now(tz=datetime.UTC)
+        value = dt.datetime.now(tz=dt.UTC)
     worksheet.write_datetime(
         *pos_args,
         date=value,

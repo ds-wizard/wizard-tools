@@ -57,10 +57,18 @@ class SentryReporter:
                 default_integrations=False,
                 integrations=[
                     LoggingIntegration(
-                        level=breadcrumb_level,
+                        level=None,
                         event_level=event_level,
+                        breadcrumb_level=breadcrumb_level,
                     ),
                 ],
+                # The SDK's defaults send more, e.g. unfiltered passwords in stack frame variables
+                data_collection={
+                    'user_info': False,
+                    'http_bodies': [],
+                    'database_query_data': False,
+                    'stack_frame_variables': {'mode': 'denylist'},
+                },
             )
             sentry_sdk.set_tag('component', component)
 
@@ -110,7 +118,7 @@ class SentryReporter:
         for extra in ('uuid', 'attempts', 'maxAttempts'):
             scope.remove_extra(extra)
         scope.set_user(None)
-        scope.set_new_propagation_context()
+        sentry_sdk.new_trace()
 
 
 def _to_trace_id(value: str) -> str | None:

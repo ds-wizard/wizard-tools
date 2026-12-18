@@ -7,7 +7,7 @@ being rendered, the format, and the `render` options.
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import json
 import typing
 
@@ -38,8 +38,8 @@ class DocumentOptions:
     preview: bool | None = None
     event_uuid: str | None = None
     name: str | None = None
-    now: datetime.datetime = dataclasses.field(
-        default_factory=lambda: datetime.datetime.now(datetime.UTC))
+    now: dt.datetime = dataclasses.field(
+        default_factory=lambda: dt.datetime.now(dt.UTC))
 
 
 class InvalidContextError(RuntimeError):

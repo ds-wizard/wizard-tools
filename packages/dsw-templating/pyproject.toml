@@ -31,7 +31,7 @@ Issues = "https://github.com/ds-wizard/ds-wizard/issues"
 pandoc-docx-pagebreakpy = "dsw.templating.docx_pagebreak:main"
 
 [build-system]
-requires = ["hatchling==1.32.0", "uv-dynamic-versioning==0.14.1"]
+requires = ["hatchling==1.33.0", "uv-dynamic-versioning==0.14.1"]
 build-backend = "hatchling.build"
 
 

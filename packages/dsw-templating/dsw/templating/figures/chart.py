@@ -7,7 +7,7 @@ figure showing ``emptyText``.
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import functools
 import io
 import json
@@ -70,15 +70,15 @@ class Series:
 @dataclasses.dataclass
 class Task:
     label: str
-    start: datetime.date | None
-    end: datetime.date | None
+    start: dt.date | None
+    end: dt.date | None
     group: str | None
 
 
 @dataclasses.dataclass
 class ReferenceLine:
     axis: str
-    value: float | datetime.date
+    value: float | dt.date
     label: str | None
 
 
@@ -98,11 +98,11 @@ class ChartSpec:
     series: list[Series] = dataclasses.field(default_factory=list)
     center_text: str | None = None
     tasks: list[Task] = dataclasses.field(default_factory=list)
-    milestones: list[tuple[str, datetime.date]] = dataclasses.field(default_factory=list)
+    milestones: list[tuple[str, dt.date]] = dataclasses.field(default_factory=list)
 
     @property
     def date_labels(self) -> bool:
-        return bool(self.labels) and all(isinstance(x, datetime.date) for x in self.labels)
+        return bool(self.labels) and all(isinstance(x, dt.date) for x in self.labels)
 
     @property
     def numeric_labels(self) -> bool:
@@ -228,15 +228,15 @@ def _number(value, where: str) -> float | None:
     return result
 
 
-def _date(value, where: str) -> datetime.date:
-    if isinstance(value, datetime.datetime):
+def _date(value, where: str) -> dt.date:
+    if isinstance(value, dt.datetime):
         return value.date()
-    if isinstance(value, datetime.date):
+    if isinstance(value, dt.date):
         return value
     if not isinstance(value, str) or not _DATE.match(value):
         _fail(f'{where} must be a date as YYYY-MM-DD, not "{value}"')
     try:
-        return datetime.date.fromisoformat(value)
+        return dt.date.fromisoformat(value)
     except ValueError:
         _fail(f'{where} is not a valid date: "{value}"')
 
@@ -355,7 +355,7 @@ def _tasks(value) -> list[Task]:
     return result
 
 
-def _milestones(value) -> list[tuple[str, datetime.date]]:
+def _milestones(value) -> list[tuple[str, dt.date]]:
     result = []
     for index, item in enumerate(_list(value, 'milestones')):
         if not isinstance(item, dict) or not isinstance(item.get('label'), str):
@@ -381,7 +381,7 @@ def _reference_lines(value, spec: ChartSpec) -> list[ReferenceLine]:
             _fail(f'Reference line {index}: "axis" must be "x" or "y"')
         where = f'Reference line {index} value'
         if spec.type == 'timeline' or (axis == 'x' and spec.date_labels):
-            line_value: float | datetime.date = _date(item.get('value'), where)
+            line_value: float | dt.date = _date(item.get('value'), where)
         else:
             number = _number(item.get('value'), where)
             if number is None:
@@ -599,8 +599,8 @@ def _draw_timeline(ax, chart: ChartSpec) -> str | None:
     labelled = set()
     for row, task in enumerate(shown):
         start = dates.date2num(task.start)
-        days = (typing.cast('datetime.date', task.end)
-                - typing.cast('datetime.date', task.start)).days
+        days = (typing.cast('dt.date', task.end)
+                - typing.cast('dt.date', task.start)).days
         group = groups[task.group]
         label = task.group if task.group is not None and task.group not in labelled else None
         labelled.add(task.group)
@@ -632,7 +632,7 @@ def _date_axis(ax):
 def _draw_reference_lines(ax, chart: ChartSpec):
     dates = require('matplotlib.dates', 'charts')
     for line in chart.reference_lines:
-        value = dates.date2num(line.value) if isinstance(line.value, datetime.date) else line.value
+        value = dates.date2num(line.value) if isinstance(line.value, dt.date) else line.value
         if line.axis == 'y':
             ax.axhline(value, color='#555555', linestyle='--', linewidth=1)
             if line.label:

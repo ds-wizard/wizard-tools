@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
+import datetime as dt
 import json
 import logging
 import mimetypes
@@ -50,8 +50,8 @@ NEW_DIR_TYPE = click.Path(dir_okay=True, file_okay=False, resolve_path=True,
                           readable=True, writable=True)
 
 
-def _now() -> datetime.datetime:
-    return datetime.datetime.now(tz=datetime.UTC)
+def _now() -> dt.datetime:
+    return dt.datetime.now(tz=dt.UTC)
 
 
 class ClickPrinter:
@@ -164,8 +164,8 @@ class ClickLogger(logging.Logger):
         self.colors = colors
         self.muted = False
 
-    def _format_level(self, level, justify=False):
-        name: str = logging.getLevelName(level)
+    def _format_level(self, level: int, justify=False):
+        name = logging.getLevelName(level)
         if justify:
             name = name.ljust(8, ' ')
         if self.colors and level in self.LEVEL_STYLES:
@@ -749,7 +749,7 @@ def generate_context_files(ctx, from_file, km_package, km_bundle, sample, source
         ClickPrinter.failure('Could not load the knowledge model')
         ClickPrinter.error(f'> {e}')
         sys.exit(1)
-    reference = (now.replace(tzinfo=datetime.UTC) if now is not None
+    reference = (now.replace(tzinfo=dt.UTC) if now is not None
                  else context_generation.DEFAULT_NOW)
     # --from with only --anonymize: one anonymized copy, no profiles
     jobs = [('anonymized', 0)] if anonymize and not mutate else \

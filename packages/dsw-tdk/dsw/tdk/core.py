@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
-import datetime
+import datetime as dt
 import io
 import json
 import logging
@@ -619,7 +619,7 @@ class TDKCore:
             if len(files) == 0 and len(assets) == 0:
                 self.logger.warning('No files or assets found in the template, maybe you forgot '
                                     'to update _tdk.files patterns in template.json?')
-            timestamp = datetime.datetime.now(tz=datetime.UTC).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+            timestamp = dt.datetime.now(tz=dt.UTC).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
             # The package descriptor is the shared DocumentTemplateBundle: building it through
             # dsw-models validates what we ship and keeps the shape in one place. The local
             # template.json stays the TDK's own lenient model, as `verify` reports on it.
