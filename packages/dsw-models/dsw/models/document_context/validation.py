@@ -183,9 +183,9 @@ class _ContentChecker:
             for choice in value.value:
                 if _find(multi.choices, choice) is None:
                     self._add('error', where, f'{choice} is not a choice of {question.uuid}')
-        elif isinstance(value, r.FileReplyValue):
-            if value.value not in {file.uuid for file in self.questionnaire.files}:
-                self._add('error', where, f'file {value.value} is not in questionnaire.files')
+        elif isinstance(value, r.FileReplyValue) and \
+                value.value not in {file.uuid for file in self.questionnaire.files}:
+            self._add('error', where, f'file {value.value} is not in questionnaire.files')
 
     def _check_item_selects(self, resolved: dict[str, graph.Question]) -> None:
         items: dict[uuid.UUID, set[uuid.UUID]] = {}

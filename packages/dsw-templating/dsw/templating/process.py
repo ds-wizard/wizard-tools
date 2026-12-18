@@ -82,7 +82,7 @@ class _Reader:
     def _run(self):
         total = 0
         with self.stream:
-            while chunk := self.stream.read1(_CHUNK_SIZE):  # ty: ignore[unresolved-attribute]
+            while chunk := self.stream.read1(_CHUNK_SIZE):  # ty: ignore[missing-attribute]
                 total += len(chunk)
                 if self.limit is not None and total > self.limit:
                     if not self.overflow:

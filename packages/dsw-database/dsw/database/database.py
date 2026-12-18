@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import contextlib
-import datetime
+import datetime as dt
 import functools
 import logging
 import typing
@@ -358,7 +358,7 @@ class Database:
         after=tenacity.after_log(LOG, logging.DEBUG),
     )
     @_in_savepoint
-    def update_document_retrieved(self, retrieved_at: datetime.datetime,
+    def update_document_retrieved(self, retrieved_at: dt.datetime,
                                   document_uuid: str) -> bool:
         with self.conn_query.new_cursor() as cursor:
             cursor.execute(
@@ -380,7 +380,7 @@ class Database:
     )
     @_in_savepoint
     def update_document_finished(
-            self, *, finished_at: datetime.datetime, file_name: str, file_size: int,
+            self, *, finished_at: dt.datetime, file_name: str, file_size: int,
             content_type: str, worker_log: str, document_uuid: str,
     ) -> bool:
         with self.conn_query.new_cursor() as cursor:
@@ -557,11 +557,11 @@ class Database:
         after=tenacity.after_log(LOG, logging.DEBUG),
     )
     @_in_savepoint
-    def update_component_info(self, name: str, version: str, built_at: datetime.datetime):
+    def update_component_info(self, name: str, version: str, built_at: dt.datetime):
         with self.conn_query.new_cursor(use_dict=True) as cursor:
             if not self._check_table_exists(table_name='component'):
                 return
-            ts_now = datetime.datetime.now(tz=datetime.UTC)
+            ts_now = dt.datetime.now(tz=dt.UTC)
             try:
                 cursor.execute(
                     query=self.UPDATE_COMPONENT_INFO,

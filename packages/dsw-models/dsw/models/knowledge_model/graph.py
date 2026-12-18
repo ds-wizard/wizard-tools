@@ -156,7 +156,7 @@ class Question(Node):
 
     @property
     def question_type(self) -> str:
-        return self.entity.question_type  # ty: ignore[unresolved-attribute]
+        return self.entity.question_type  # ty: ignore[missing-attribute]
 
     @property
     def children(self) -> list[Node]:

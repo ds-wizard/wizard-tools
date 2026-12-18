@@ -7,7 +7,7 @@ and experts, so generated contexts exercise every part of a template. The JSON f
 """
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import pathlib
 import typing
@@ -25,7 +25,7 @@ SAMPLE_KM_PATH = pathlib.Path(__file__).parent.parent / 'samples' / 'sample-km.j
 SAMPLE_KM_ID = 'tdk.sample'
 SAMPLE_KM_VERSION = '1.0.0'
 
-_CREATED_AT = datetime.datetime(2025, 1, 1, tzinfo=datetime.UTC)
+_CREATED_AT = dt.datetime(2025, 1, 1, tzinfo=dt.UTC)
 
 
 def _uuids():

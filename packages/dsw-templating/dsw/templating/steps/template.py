@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import typing
 import zoneinfo
@@ -160,7 +160,7 @@ class JinjaPoweredStep(Step):
         self._j2_globals.update({
             'rdflib': optional('rdflib', 'rdf'),
             'json': json,
-            'datetime': datetime,
+            'datetime': dt,
             'zoneinfo': zoneinfo,
             'svg': self.figures.svg,
         })

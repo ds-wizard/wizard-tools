@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import abc
-import datetime
+import datetime as dt
 import enum
 import logging
 import os
@@ -299,7 +299,7 @@ class CommandQueue:
                     query=self.queries.query_get_command(),
                     params={
                         'component': self.component,
-                        'now': datetime.datetime.now(tz=datetime.UTC),
+                        'now': dt.datetime.now(tz=dt.UTC),
                     },
                 )
                 result = cursor.fetchone()
@@ -322,7 +322,7 @@ class CommandQueue:
             self.db.execute_query(
                 query=self.queries.query_command_done(),
                 attempts=attempt_number,
-                updated_at=datetime.datetime.now(tz=datetime.UTC),
+                updated_at=dt.datetime.now(tz=dt.UTC),
                 uuid=command.uuid,
             )
             self._commit()
@@ -408,7 +408,7 @@ class CommandQueue:
         self.db.execute_query(
             query=self.queries.query_command_start(),
             attempts=attempt_number,
-            updated_at=datetime.datetime.now(tz=datetime.UTC),
+            updated_at=dt.datetime.now(tz=dt.UTC),
             uuid=command.uuid,
         )
         self._commit()
@@ -452,7 +452,7 @@ class CommandQueue:
             query=query,
             attempts=attempts,
             error_message=message,
-            updated_at=datetime.datetime.now(tz=datetime.UTC),
+            updated_at=dt.datetime.now(tz=dt.UTC),
             uuid=uuid,
         )
         self._commit()

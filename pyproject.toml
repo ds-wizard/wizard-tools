@@ -1,8 +1,8 @@
 [dependency-groups]
 dev = [
-    "ruff==0.16.5",
+    "ruff==0.17.8",
     "tomlkit>=0.15.0",
-    "ty==0.0.77",
+    "ty==1.5.0",
 ]
 test = [
     "pytest",
@@ -10,7 +10,7 @@ test = [
     "vcrpy",
 ]
 translations = [
-    "babel==2.18.0",
+    "babel==2.19.0",
 ]
 
 # One exact uv everywhere: CI (setup-uv reads this), the Dockerfiles' uv image
@@ -41,6 +41,14 @@ members = ["packages/*"]
 
 [tool.ty.src]
 include = ["packages/*/dsw"]
+
+[[tool.ty.overrides]]
+# The pydantic models narrow inherited fields on purpose: literal discriminators and optional UUIDs.
+include = ["packages/dsw-models/dsw"]
+
+[tool.ty.overrides.rules]
+incompatible-attribute-override = "ignore"
+incompatible-mutable-override = "ignore"
 
 [tool.ruff]
 target-version = "py315"

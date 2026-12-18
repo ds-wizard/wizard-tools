@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
-import datetime
+import datetime as dt
 import logging
 import os
 import pathlib
@@ -139,7 +139,7 @@ class Template:
         ctx = Context.get()
         self.tenant_uuid = tenant_uuid
         self.template_dir = template_dir
-        self.last_used = datetime.datetime.now(tz=datetime.UTC)
+        self.last_used = dt.datetime.now(tz=dt.UTC)
         self.db_template = db_template
         self.template_uuid = self.db_template.template.uuid
         self.coordinates = self.db_template.template.coordinates
@@ -299,7 +299,7 @@ class Template:
 
     def render(self, format_uuid: str, project_uuid: str | None,
                context: dict) -> DocumentFile:
-        self.last_used = datetime.datetime.now(tz=datetime.UTC)
+        self.last_used = dt.datetime.now(tz=dt.UTC)
         return self.engine.render(
             format_uuid,
             context,
@@ -385,7 +385,7 @@ class TemplateRegistry:
             shutil.rmtree(template.template_dir)
 
     def cleanup(self):
-        threshold = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(days=7)
+        threshold = dt.datetime.now(tz=dt.UTC) - dt.timedelta(days=7)
         for tenant_uuid, templates in self._templates.items():
             for template_uuid, template in templates.items():
                 if template.last_used < threshold:

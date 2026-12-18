@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import copy
-import datetime
+import datetime as dt
 import gettext
 import logging
 import math
@@ -304,7 +304,7 @@ class RateLimiter:
         if self.window == 0:
             return
         LOG.debug('Hit for checking rate limit')
-        now = datetime.datetime.now(tz=datetime.UTC).timestamp()
+        now = dt.datetime.now(tz=dt.UTC).timestamp()
         threshold = now - self.window
         while len(self.hits) > 0 and self.hits[0] < threshold:
             self.hits.pop()
@@ -331,7 +331,7 @@ class MailerCommand:
         self.cmd_uuid = cmd_uuid
         #: one mail to all recipients in English, instead of one per recipient
         self.send_as_one = send_as_one
-        self.now = datetime.datetime.now(tz=datetime.UTC)
+        self.now = dt.datetime.now(tz=dt.UTC)
 
     def to_request(self, msg_id: str, locale_uuid: str | None, trigger: str,
                    recipients: list[MessageRecipient]) -> MessageRequest:

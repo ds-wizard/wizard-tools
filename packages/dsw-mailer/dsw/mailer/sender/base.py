@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import abc
-import datetime
+import datetime as dt
 import logging
 import typing
 from email import encoders
@@ -65,7 +65,7 @@ class BaseMailSender(abc.ABC):
         add_header('From', formataddr((mail.from_name, mail.from_mail)))
         add_header('To', ', '.join(mail.recipients))
         add_header('Subject', mail.subject)
-        add_header('Date', format_datetime(dt=datetime.datetime.now(tz=datetime.UTC)))
+        add_header('Date', format_datetime(dt=dt.datetime.now(tz=dt.UTC)))
         add_header('Message-ID', make_msgid(idstring=mail.msg_id, domain=mail.msg_domain))
         add_header('Language', mail.language)
         add_header('Importance', mail.importance)

@@ -1,7 +1,7 @@
 """Reply values of value questions that are valid against the question's validations."""
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import re
 import typing
 
@@ -35,7 +35,7 @@ class ValueGenerator:
     """Values by value type, satisfying MinLength/MaxLength, Min/MaxNumber, From/To Date,
     DateTime and Time, ORCID, DOI, Domain and (when a candidate matches) Regex validations."""
 
-    def __init__(self, rng: random.Random, strings: str, now: datetime.datetime):
+    def __init__(self, rng: random.Random, strings: str, now: dt.datetime):
         self.rng = rng
         self.strings = strings
         self.now = now
@@ -105,7 +105,7 @@ class ValueGenerator:
         if self._boundary():
             return render(self.rng.choice((low, high)))
         span = max(0, int((high - low).total_seconds()))
-        return render(low + datetime.timedelta(seconds=self.rng.randint(0, span) // 60 * 60))
+        return render(low + dt.timedelta(seconds=self.rng.randint(0, span) // 60 * 60))
 
     def _email(self, rules: dict) -> str:
         return f'{self.rng.choice(WORDS)}.{self.rng.choice(WORDS)}@example.org'
@@ -118,7 +118,7 @@ class ValueGenerator:
         return f'#{self.rng.randrange(0x1000000):06x}'
 
 
-_DAYS_400 = datetime.timedelta(days=400)
+_DAYS_400 = dt.timedelta(days=400)
 
 
 def _matches(pattern: str, candidate: str) -> bool:
@@ -128,15 +128,15 @@ def _matches(pattern: str, candidate: str) -> bool:
         return False
 
 
-def _parse_date(text: str) -> datetime.datetime:
-    return datetime.datetime.fromisoformat(text[:10]).replace(tzinfo=datetime.UTC)
+def _parse_date(text: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(text[:10]).replace(tzinfo=dt.UTC)
 
 
-def _parse_datetime(text: str) -> datetime.datetime:
-    parsed = datetime.datetime.fromisoformat(text)
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=datetime.UTC)
+def _parse_datetime(text: str) -> dt.datetime:
+    parsed = dt.datetime.fromisoformat(text)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=dt.UTC)
 
 
-def _parse_time(text: str) -> datetime.datetime:
+def _parse_time(text: str) -> dt.datetime:
     hours, minutes = (int(part) for part in text.split(':')[:2])
-    return datetime.datetime(2025, 1, 1, hours, minutes, tzinfo=datetime.UTC)
+    return dt.datetime(2025, 1, 1, hours, minutes, tzinfo=dt.UTC)

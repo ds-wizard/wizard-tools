@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 import logging
 import re
@@ -221,10 +221,10 @@ class TemplateRegistry:
         )
 
 
-def datetime_format(iso_timestamp: None | datetime.datetime | str, fmt: str):
+def datetime_format(iso_timestamp: None | dt.datetime | str, fmt: str):
     if iso_timestamp is None:
         return ''
-    if not isinstance(iso_timestamp, datetime.datetime):
+    if not isinstance(iso_timestamp, dt.datetime):
         iso_timestamp = dateutil.parser.isoparse(iso_timestamp)
     return iso_timestamp.strftime(fmt)
 
