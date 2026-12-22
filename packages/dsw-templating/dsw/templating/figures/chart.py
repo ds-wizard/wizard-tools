@@ -490,6 +490,15 @@ def _show_legend(chart: ChartSpec, default: bool) -> bool:
     return default if chart.legend is None else chart.legend
 
 
+def _legend_below(figure):
+    """A legend under the plot, where it covers no bars, in as many columns as fit."""
+    legend = figure.legend(loc='outside lower center')
+    columns = int(figure.bbox.width // legend.get_window_extent().width)
+    if columns > 1:
+        legend.remove()
+        figure.legend(loc='outside lower center', ncols=columns)
+
+
 def _draw_bars(ax, chart: ChartSpec):
     horizontal = chart.type == 'barh'
     stacked = chart.type == 'stacked-bar'
@@ -514,13 +523,16 @@ def _draw_bars(ax, chart: ChartSpec):
         if chart.value_labels:
             ax.bar_label(bars, labels=_bar_texts(chart, series, totals),
                          label_type='center' if stacked else 'edge')
+    # a gap has no bar to make room for its label; before the ticks, which fix the limits
+    ends = [(-0.4, -0.4), (positions[-1] + 0.4, positions[-1] + 0.4)]
+    ax.update_datalim(ends, updatex=not horizontal, updatey=horizontal)
     if horizontal:
         ax.set_yticks(positions, chart.labels)
         ax.invert_yaxis()
     else:
         ax.set_xticks(positions, chart.labels)
     if _show_legend(chart, len(chart.series) > 1):
-        ax.legend()
+        _legend_below(ax.figure)
 
 
 def _bar_texts(chart: ChartSpec, series: Series, totals: list[float]) -> list[str]:
@@ -586,7 +598,8 @@ def _draw_pie(ax, chart: ChartSpec):
         ax.text(0, 0, chart.center_text, ha='center', va='center', fontsize='x-large')
     ax.set_aspect('equal')
     if legend:
-        ax.legend(result[0], labels, loc='center left', bbox_to_anchor=(1, 0.5))
+        # a legend of the figure, as the layout makes room for it
+        ax.figure.legend(result[0], labels, loc='outside right center')
 
 
 def _draw_timeline(ax, chart: ChartSpec) -> str | None:

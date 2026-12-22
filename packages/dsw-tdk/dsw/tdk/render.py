@@ -17,6 +17,7 @@ from babel.messages.pofile import read_po
 
 from dsw.templating import (
     ContextDefaults,
+    FigureSettings,
     PandocSettings,
     RenderContext,
     RenderSettings,
@@ -98,6 +99,7 @@ def filtered_native_stderr(noise: re.Pattern[str] = FONTCONFIG_NOISE):
 
 def render_settings(*, pandoc_filters_dir: pathlib.Path | None = None,
                     pandoc_templates_dir: pathlib.Path | None = None,
+                    font_dir: pathlib.Path | None = None,
                     secrets: dict[str, str] | None = None,
                     allow_requests: bool = False) -> RenderSettings:
     """Settings the document worker takes from its configuration.
@@ -117,6 +119,7 @@ def render_settings(*, pandoc_filters_dir: pathlib.Path | None = None,
         )
     return RenderSettings(
         pandoc=PandocSettings(filter_dirs=filter_dirs, templates_dir=pandoc_templates_dir),
+        figures=FigureSettings(font_dir=font_dir),
         template=template,
     )
 

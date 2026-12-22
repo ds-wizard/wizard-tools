@@ -103,6 +103,7 @@ $ echo 'DOCUMENT_CONTEXT_SERVICE_NAME=FAIR Wizard' >> .env
 The `service*` values are always set; the `default*` ones apply only where the context has no value.
 - Steps `weasyprint`, `excel` and `rdflib-convert`, the `requests` global and the `pandoc-docx-pagebreakpy` Pandoc filter need optional dependencies: `pip install 'dsw-tdk[all]'`; WeasyPrint also needs [Pango](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#installation) and the `pandoc` step needs [pandoc](https://pandoc.org) installed
 - The `docx-*.lua` Pandoc filters of the document worker are always available; `--pandoc-filters DIR` adds more (searched first) and `--pandoc-templates DIR` provides templates for the `template` option of the `pandoc` step (or `PANDOC_FILTERS` / `PANDOC_TEMPLATES`, as for the worker)
+- Charts and the `svg` helper use the fonts in `--font-dir DIR` (or `FIGURES_FONT_DIR`, as for the worker), for example a copy of [the fonts of the document worker](https://github.com/ds-wizard/wizard-tools/tree/main/packages/dsw-document-worker/resources/fonts); without it, charts use DejaVu Sans and text widths of the `svg` helper are estimated, so they can differ from the document rendered on the server
 - The `secrets` and `requests` globals exist only when configured for the template on the server; locally, `--secret NAME=VALUE` (repeatable) provides `secrets` and `--allow-requests` provides `requests`
 
 #### Rendering many documents
