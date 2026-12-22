@@ -36,7 +36,7 @@ def test_verify_invalid(fixtures_path: pathlib.Path):
     runner = click.testing.CliRunner()
     template_path = fixtures_path / 'test_faulty03'
     result = runner.invoke(main, args=['verify', template_path.as_posix()])
-    assert result.exit_code == 0
+    assert result.exit_code == 1
     assert 'The template is invalid!' in result.output
     assert 'id: ID may contain only letters, numbers,' in result.output
     assert 'version: Version must be in semver format' in result.output

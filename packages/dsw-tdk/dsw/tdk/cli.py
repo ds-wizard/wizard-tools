@@ -785,6 +785,7 @@ def verify_template(ctx, template_dir):
         click.echo('Found violations:')
         for err in errors:
             click.echo(f' - {err.field_name}: {err.message}')
+        sys.exit(1)
 
 
 @main.command(help='Create POT file with translatable strings of a template.', name='pot')

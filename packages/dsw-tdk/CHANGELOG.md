@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `render` supports figures (`graphviz`, `d2`, `chart`, `svg`); `dot`, `d2` and `rsvg-convert` must
   be installed for theirs, and text of the `svg` helper is wrapped with estimated widths
   unless `--font-dir` (or `FIGURES_FONT_DIR`) names a directory with the fonts of the document worker
+- `verify` exits with 1 when the template is invalid, so a CI job running it now fails
 
 ### Fixed
 
