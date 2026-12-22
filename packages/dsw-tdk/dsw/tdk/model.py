@@ -247,8 +247,7 @@ class Template:
     @classmethod
     def load_local(cls, data: collections.OrderedDict):
         template = cls._common_load(data)
-        if '_tdk' in data:
-            template.tdk_config = TDKConfig.load(data['_tdk'])
+        template.tdk_config = TDKConfig.load(data.get('_tdk', {}))
         template.loaded_json = data
         return template
 
@@ -380,6 +379,9 @@ class TemplateProject:
             self.template = Template.load_local(self.json_decoder.decode(content))
         except Exception as e:
             raise RuntimeError(f'Unable to load template using {self.descriptor_path}.') from e
+        if '_tdk' not in self.template.loaded_json:
+            self.logger.warning('No _tdk section in %s, using the default _tdk.files',
+                                self.TEMPLATE_FILE)
 
     def load_readme(self):
         readme = self.safe_template.tdk_config.readme_file

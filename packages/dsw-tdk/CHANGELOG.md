@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `generate-context` loads knowledge model bundles whose packages have an older metamodel
   version than the bundle itself
 - `verify` accepts media types with a `+`, such as `application/ld+json`
+- A template without the `_tdk` section in `template.json` uses the default files, with a warning,
+  instead of none
 
 
 ## [5.1.0]
