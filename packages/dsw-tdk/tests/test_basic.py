@@ -1,3 +1,6 @@
+import runpy
+import sys
+
 import pytest
 
 from click.testing import CliRunner
@@ -9,6 +12,13 @@ def test_base_version_works():
     runner = CliRunner()
     result = runner.invoke(main, ['--version'])
     assert result.exit_code == 0
+
+
+def test_run_as_module_works(monkeypatch):
+    monkeypatch.setattr(sys, 'argv', ['dsw-tdk', '--version'])
+    with pytest.raises(SystemExit) as exc_info:
+        runpy.run_module('dsw.tdk', run_name='__main__')
+    assert exc_info.value.code == 0
 
 
 def test_base_help_works():

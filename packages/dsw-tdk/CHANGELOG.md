@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `verify` accepts media types with a `+`, such as `application/ld+json`
 - A template without the `_tdk` section in `template.json` uses the default files, with a warning,
   instead of none
+- `python -m dsw.tdk` works like the `dsw-tdk` command instead of failing with a `TypeError`
 
 
 ## [5.1.0]
