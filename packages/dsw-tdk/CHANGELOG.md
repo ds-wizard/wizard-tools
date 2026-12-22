@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `generate-context` loads knowledge model bundles whose packages have an older metamodel
   version than the bundle itself
+- `verify` accepts media types with a `+`, such as `application/ld+json`
 
 
 ## [5.1.0]
