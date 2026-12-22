@@ -225,3 +225,8 @@ xytext
 ylabel
 ylim
 yticks
+datalim
+rects
+updatex
+updatey
+xlim

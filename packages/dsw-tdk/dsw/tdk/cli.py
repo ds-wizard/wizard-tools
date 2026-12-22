@@ -923,13 +923,18 @@ def _print_render_failure(message: str):
 @click.option('--pandoc-templates', default=None, envvar='PANDOC_TEMPLATES',
               type=click.Path(exists=True, file_okay=False, resolve_path=True),
               help='Directory with Pandoc templates (the template option of the pandoc step).')
+@click.option('--font-dir', default=None, envvar='FIGURES_FONT_DIR',
+              type=click.Path(exists=True, file_okay=False, resolve_path=True),
+              help='Directory with the fonts of the document worker, for charts and for '
+                   'measuring text of the svg helper.')
 @click.option('-f', '--force', is_flag=True, help='Overwrite the output file if already exists.')
 @click.pass_context
 def render_document(ctx, template_dir, context_files: list[pathlib.Path],
                     format_refs: tuple[str, ...], all_formats: bool, output, po_file, language,
                     preview: bool | None, event_uuid, document_name, write_context: str | None,
                     project_files, context_default: ContextDefaults, secrets: dict[str, str],
-                    allow_requests: bool, pandoc_filters, pandoc_templates, force: bool):
+                    allow_requests: bool, pandoc_filters, pandoc_templates, font_dir,
+                    force: bool):
     if all_formats and format_refs:
         raise click.UsageError('Use either --format or --all-formats.')
     tdk = TDKCore(logger=ctx.obj.logger)
@@ -951,6 +956,7 @@ def render_document(ctx, template_dir, context_files: list[pathlib.Path],
             pandoc_filters_dir=None if pandoc_filters is None else pathlib.Path(pandoc_filters),
             pandoc_templates_dir=(None if pandoc_templates is None
                                   else pathlib.Path(pandoc_templates)),
+            font_dir=None if font_dir is None else pathlib.Path(font_dir),
             secrets=secrets,
             allow_requests=allow_requests,
         ),

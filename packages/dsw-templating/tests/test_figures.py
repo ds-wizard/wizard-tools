@@ -350,6 +350,53 @@ def test_chart_annotations_render(figures):
         'referenceLines': [{'axis': 'x', 'value': '2025-02-01'}]})
 
 
+def _drawn(monkeypatch, figures, spec):
+    """The matplotlib figure of a chart, laid out as it was saved."""
+    from matplotlib.figure import Figure
+    drawn = []
+    savefig = Figure.savefig
+    monkeypatch.setattr(Figure, 'savefig', lambda self, *args, **kwargs: (
+        drawn.append(self), savefig(self, *args, **kwargs)))
+    figures.chart(spec)
+    return drawn[0]
+
+
+@needs_matplotlib
+@pytest.mark.parametrize('chart_type', ['bar', 'barh', 'stacked-bar'])
+@pytest.mark.parametrize('values', [[3, 4, None], [None, 4, 3], [None, 4, None]])
+def test_missing_first_or_last_bar_keeps_its_room(chart_type, values, figures, monkeypatch):
+    def limits(numbers):
+        ax = _drawn(monkeypatch, figures, {'type': chart_type, 'labels': ['a', 'b', 'c'],
+                                           'series': [{'values': numbers}]}).axes[0]
+        return ax.get_ylim() if chart_type == 'barh' else ax.get_xlim()
+
+    assert limits(values) == pytest.approx(limits([3, 4, 5]))
+
+
+@needs_matplotlib
+@pytest.mark.parametrize('spec', [
+    {'type': 'pie', 'labels': ['Open', 'Embargoed', 'Closed'], 'series': [{'values': [5, 2, 1]}],
+     'legend': True, 'size': {'width': 480, 'height': 300}},
+    {'type': 'stacked-bar', 'labels': ['2026', '2027'], 'size': {'width': 480, 'height': 340},
+     'series': [{'name': name, 'values': [20, 30]}
+                for name in ('Staff', 'Storage and hardware', 'Services')]},
+])
+def test_legend_is_inside_the_figure_and_outside_the_plot(spec, figures, monkeypatch):
+    figure = _drawn(monkeypatch, figures, spec)
+    legend = figure.legends[0].get_window_extent()
+    assert legend.x0 >= 0 and legend.y0 >= 0
+    assert legend.x1 <= figure.bbox.x1 and legend.y1 <= figure.bbox.y1
+    assert not legend.overlaps(figure.axes[0].get_window_extent())
+
+
+@needs_matplotlib
+def test_text_replies_as_chart_values(render):
+    # the example of support/Figures.md
+    assert '<svg ' in _html(render(
+        '{{ {"type": "bar", "labels": ["A", "B", "C"], "series": [{"values": '
+        '["12", "", none]|map("float", none)|list}]}|chart }}'))
+
+
 @needs_matplotlib
 def test_invalid_colour_fails(figures):
     with pytest.raises(FigureError, match='Invalid "colors"'):
@@ -487,6 +534,22 @@ def test_sanitizer_flattens_a_nested_svg_and_drops_masks():
         prefix='p-').decode()
     assert svg == ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 30 20" width="30" '
                    'height="20" id="p-svg" role="img"><g class="d2"><g><rect/></g></g></svg>')
+
+
+def test_sanitizer_turns_label_gaps_into_a_clip_path():
+    svg = sanitize_svg(
+        b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0" mask="url(#m)"/>'
+        b'<mask id="m"><rect x="-5" y="-5" width="30" height="20" fill="white"/>'
+        b'<rect x="1" y="2" width="3" height="4" fill="black"/></mask></svg>',
+        prefix='p-').decode()
+    assert '<path d="M0 0" clip-path="url(#p-m)"/>' in svg
+    assert ('<clipPath id="p-m"><path d="M-5 -5h30v20h-30zM1 2v4h3v-4z"/></clipPath>') in svg
+
+
+@needs_d2
+def test_d2_line_leaves_a_gap_for_its_label(figures):
+    svg = figures.d2('a -> b: label').svg
+    assert '<clipPath ' in svg and 'clip-path="url(#' in svg
 
 
 def test_sanitizer_keeps_a_nested_svg_that_scales():

@@ -4,6 +4,8 @@ import pathlib
 import click.testing
 
 from dsw.tdk import main
+from dsw.tdk.render import render_settings
+from dsw.templating import RenderSettings
 
 
 def render(fixtures_path: pathlib.Path, output: pathlib.Path, *args: str):
@@ -47,6 +49,17 @@ def test_invalid_secret(fixtures_path: pathlib.Path, tmp_path: pathlib.Path):
     result = render(fixtures_path, tmp_path / 'out.txt', '-F', 'Globals', '-s', 'token')
     assert result.exit_code == 2
     assert '"token" is not NAME=VALUE' in result.output
+
+
+def test_font_dir(fixtures_path: pathlib.Path, tmp_path: pathlib.Path, monkeypatch):
+    used = []
+    monkeypatch.setattr('dsw.tdk.cli.render_settings',
+                        lambda **kwargs: used.append(kwargs['font_dir']) or RenderSettings())
+    render(fixtures_path, tmp_path / 'out.txt', '-F', 'Globals', '--font-dir', str(tmp_path))
+    monkeypatch.setenv('FIGURES_FONT_DIR', str(tmp_path))
+    render(fixtures_path, tmp_path / 'out.txt', '-F', 'Globals')
+    assert used == [tmp_path.resolve()] * 2
+    assert render_settings(font_dir=tmp_path).figures.font_dir == tmp_path
 
 
 def test_pandoc_needs_templates_and_filters(fixtures_path: pathlib.Path, tmp_path: pathlib.Path,

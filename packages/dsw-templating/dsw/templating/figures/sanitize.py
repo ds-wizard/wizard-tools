@@ -24,7 +24,7 @@ SVG_NS = 'http://www.w3.org/2000/svg'
 XLINK_NS = 'http://www.w3.org/1999/xlink'
 XML_NS = 'http://www.w3.org/XML/1998/namespace'
 
-#: no ``mask``: WeasyPrint draws d2's masks (gaps behind edge labels) over the whole figure
+#: no ``mask``: WeasyPrint draws d2's masks over the whole figure (see `_masks_to_clip_paths`)
 ELEMENTS = frozenset({
     'svg', 'g', 'defs', 'symbol', 'use', 'title', 'desc', 'style',
     'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
@@ -78,6 +78,7 @@ def sanitize_svg(data: bytes, *, prefix: str, alt: str | None = None, title: str
     if root.tag != f'{{{SVG_NS}}}svg':
         raise FigureError('svg', 'The result is not an SVG document')
     _flatten_nested_svg(root)
+    _masks_to_clip_paths(root)
     ids = {}
     for element in root.iter():
         if element_id := element.get('id'):
@@ -118,6 +119,42 @@ def _flatten_nested_svg(root: ET.Element):
     root.set('viewBox', ' '.join(f'{n:g}' for n in view_box))
     root.set('width', f'{width:g}')
     root.set('height', f'{height:g}')
+
+
+def _masks_to_clip_paths(root: ET.Element):
+    """Turn d2's masks, which cut the gaps behind edge labels, into clip paths.
+
+    Such a mask is a white ``<rect>`` with others as holes in it. Any other is dropped later.
+
+    shortcut: where two holes overlap the line shows, cut each on its own if labels ever do.
+    """
+    converted = set()
+    for mask in list(root.iter(f'{{{SVG_NS}}}mask')):
+        rects = list(mask)
+        if not rects or any(r.tag != f'{{{SVG_NS}}}rect' for r in rects) \
+                or [r.get('fill') == 'white' for r in rects] != [True] + [False] * len(rects[1:]):
+            continue
+        try:
+            boxes = [[float(r.get(name, '')) for name in ('x', 'y', 'width', 'height')]
+                     for r in rects]
+        except ValueError:
+            continue
+        # the holes are drawn in the opposite direction, so they are outside of the path
+        x, y, width, height = boxes[0]
+        d = f'M{x:g} {y:g}h{width:g}v{height:g}h{-width:g}z'
+        d += ''.join(f'M{x:g} {y:g}v{height:g}h{width:g}v{-height:g}z'
+                     for x, y, width, height in boxes[1:])
+        for rect in rects:
+            mask.remove(rect)
+        mask_id = mask.get('id')
+        mask.attrib.clear()
+        mask.set('id', mask_id or '')
+        mask.tag = f'{{{SVG_NS}}}clipPath'
+        ET.SubElement(mask, f'{{{SVG_NS}}}path', {'d': d})
+        converted.add(f'url(#{mask_id})')
+    for element in root.iter():
+        if element.get('mask') in converted and element.get('clip-path') is None:
+            element.set('clip-path', element.attrib.pop('mask'))
 
 
 def _serialize(element: ET.Element, root: bool = False) -> str:

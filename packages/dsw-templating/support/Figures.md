@@ -97,6 +97,8 @@ too.
   `valueLabels` (`true`, `false`, or `"percent"` for `pie`, `donut` and `stacked-bar`),
   `referenceLines` (`[{"axis": "y", "value": 500, "label": "Storage quota"}]`, a date on a
   `timeline`) and `emptyText`.
+* The legend of bar charts is below the plot and that of `pie` and `donut` on its right, so it covers
+  no data; a long one leaves less room for the plot.
 * Labels, series names and task labels longer than 40 characters end with an ellipsis, so the
   plot keeps its room; give the full text in the document.
 
@@ -107,6 +109,18 @@ too.
 | Invalid spec | an unknown key, a value of the wrong type, `labels` and `values` of different lengths, `NaN` or `Infinity`, a negative `pie` or `donut` value, an invalid date, a task ending before its start | the document fails with a message naming the key, series, index or task |
 | Missing value | `null` (or an undefined attribute) in `values`, a task without `start` or `end` | a gap: no bar, a break in the line, the task left out and listed in a note under the chart. **Never 0.** |
 | No data | empty `labels` or `tasks`, every value `null`, a `pie` or `donut` summing to 0 | an empty figure showing `emptyText` (`No data` by default) |
+
+A number given as text (`"12"`) is a value of the wrong type. Convert values that come from replies
+stored as text, with `none` for what is not a number, such as an unanswered question:
+
+```jinja
+{% set sizes = ["12", "", "3.5"] %}
+{% set spec = {"type": "bar", "labels": ["A", "B", "C"],
+               "series": [{"name": "Size (GB)", "values": sizes|map("float", none)|list}]} %}
+```
+
+Do not use `reply_int_value` or `reply_float_value` for a question that may be unanswered: they give
+0, not a gap.
 
 To fail on missing data instead, check it in Jinja before calling `chart`.
 
@@ -134,7 +148,7 @@ When no tool can lay out what you need, draw it:
 * `text(content, x, y, size=12, weight="normal", anchor="start", color="#000000", max_width=None,
   max_lines=None)`: `weight` is `normal` or `bold`, `anchor` is `start`, `middle` or `end`. With
   `max_width` the text wraps using the metrics of the bundled Noto Sans fonts (an estimate where
-  they are missing, as in the TDK); past `max_lines` it ends with an ellipsis.
+  they are missing, as in the TDK without `--font-dir`); past `max_lines` it ends with an ellipsis.
 * `group(translate=[x, y], rotate=None, scale=None)` gives a sub-drawing with the same methods.
 * `image(source, x, y, width, height)` takes a PNG, JPEG or GIF from `assets(...)` only.
 * `svg.scale(domain, range)` maps a number linearly, `x(42)`. `svg.band(labels, range,
