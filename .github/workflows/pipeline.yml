@@ -28,20 +28,18 @@ jobs:
       fail-fast: false
       matrix:
         os:
-        - 'macos-latest'
         - 'ubuntu-latest'
-        - 'windows-latest'
         python-version:
         - '3.15'
 
     runs-on: ${{ matrix.os }}
 
-    env:
+    env: &test-env
       DYLD_FALLBACK_LIBRARY_PATH: /opt/homebrew/lib
       # The figure tests need dot, d2 and rsvg-convert, and skip without them
       D2_VERSION: '0.10.1'
 
-    steps:
+    steps: &test-steps
     - name: Check out repository
       uses: actions/checkout@v7
 
@@ -205,12 +203,35 @@ jobs:
         fi
         echo "## All $EXPECTED packages passed"
 
+  # No other job needs this one: the images are Linux only, so they do not wait
+  # for macOS and Windows runners, which are sometimes not available. A failure
+  # still fails the run, and with it the release gate in release-package.yml.
+  test-worker-other-os:
+    name: Test
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - 'macos-latest'
+        - 'windows-latest'
+        python-version:
+        - '3.15'
+
+    runs-on: ${{ matrix.os }}
+
+    env: *test-env
+
+    steps: *test-steps
+
   # dsw-tdk, its only workspace dependency dsw-models and dsw-templating (the
   # rendering library the TDK is meant to use) declare requires-python >=3.12
   # (unlike the rest of the workspace, which is >=3.15) because the TDK is a CLI
   # that end users pip install. They are installed standalone from this checkout
   # here rather than via `uv sync`, which is bound to the root >=3.15 floor.
-  # Python 3.15 is already covered across all three OSes by the test-worker job
+  # Python 3.15 is already covered across all three OSes by the test-worker jobs
   # above.
   test-tdk-oldest:
     name: Test TDK
