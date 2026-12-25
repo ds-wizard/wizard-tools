@@ -1,8 +1,15 @@
 from __future__ import annotations
 
+import base64
 import functools
+import html
 import logging
+import mimetypes
+import pathlib
+import re
 import typing
+import urllib.parse
+import urllib.request
 
 from .. import consts
 from ..conversions import Pandoc, RdfLibConvert
@@ -10,10 +17,6 @@ from ..documents import DocumentFile, FileFormats
 from ..exceptions import require
 from ..urls import UrlNotAllowedError, UrlPolicy
 from .base import Step, register_step
-
-
-if typing.TYPE_CHECKING:
-    import pathlib
 
 
 LOG = logging.getLogger(__name__)
@@ -145,6 +148,13 @@ class PandocStep(Step):
         FileFormats.RST,
         FileFormats.RTF,
     ])
+    #: the others keep just the reference to an image
+    OUTPUT_FORMATS_WITH_IMAGES = frozenset([
+        FileFormats.DOCX,
+        FileFormats.EPUB,
+        FileFormats.ODT,
+        FileFormats.RTF,
+    ])
     OUTPUT_ENCODINGS = {
         FileFormats.ADoc: consts.DEFAULT_ENCODING,
         FileFormats.DocBook4: None,
@@ -158,6 +168,11 @@ class PandocStep(Step):
         FileFormats.RST: consts.DEFAULT_ENCODING,
         FileFormats.RTF: None,
     }
+
+    IMG_SRC = re.compile(
+        r"""(<img\b(?:[^<>"']|"[^"]*"|'[^']*')*?\ssrc\s*=\s*)("[^"]*"|'[^']*'|[^\s<>"']+)""",
+        re.IGNORECASE,
+    )
 
     OPTION_FROM = 'from'
     OPTION_TO = 'to'
@@ -192,13 +207,52 @@ class PandocStep(Step):
     def execute_first(self, context: dict) -> DocumentFile:
         return self.raise_exc(f'Step "{self.NAME}" cannot be first')
 
+    def _fetch(self, url: str) -> tuple[bytes, str]:
+        policy = UrlPolicy(self.template.settings.security)
+        template_dir = self.template.template_dir
+        if url.startswith('file:'):  # needs no WeasyPrint
+            policy.check_file_url(url, base_dir=template_dir)
+            path = pathlib.Path(urllib.request.url2pathname(urllib.parse.urlsplit(url).path))
+            return path.read_bytes(), mimetypes.guess_type(path.name)[0] or ''
+        response = restricted_url_fetcher_class()(policy=policy, base_dir=template_dir).fetch(url)
+        try:
+            return response.read(), response.content_type
+        finally:
+            response.close()
+
+    def _embed_images(self, content: bytes) -> bytes:
+        """Embed images the URL policy allows, as Pandoc runs without access to files and URLs."""
+        base_url = (self.template.template_dir / '_file.html').absolute().as_uri()
+        fetch = functools.cache(self._fetch)
+
+        def embed(match: re.Match) -> str:
+            url = urllib.parse.urljoin(base_url, html.unescape(match[2].strip('"\'')).strip())
+            if url.startswith('data:'):
+                return match[0]
+            try:
+                data, content_type = fetch(url)
+            except Exception as e:
+                LOG.warning('Image not embedded in the document: %s', e)
+                return match[0]
+            if not content_type.startswith('image/'):
+                LOG.warning('Image not embedded, it is %s: %s', content_type, url)
+                return match[0]
+            return f'{match[1]}"data:{content_type};base64,{base64.b64encode(data).decode()}"'
+
+        text = content.decode(consts.DEFAULT_ENCODING)
+        return self.IMG_SRC.sub(embed, text).encode(consts.DEFAULT_ENCODING)
+
     def execute_follow(self, document: DocumentFile, context: dict) -> DocumentFile:
         if document.file_format != self.input_format:
             self.raise_exc(f'Unexpected input {document.file_format.name} as input for pandoc')
+        content = document.content
+        if self.input_format == FileFormats.HTML \
+                and self.output_format in self.OUTPUT_FORMATS_WITH_IMAGES:
+            content = self._embed_images(content)
         data = self.pandoc(
             source_format=self.input_format,
             target_format=self.output_format,
-            data=document.content,
+            data=content,
             metadata=self.options,
             workdir=str(self.template.template_dir),
         )

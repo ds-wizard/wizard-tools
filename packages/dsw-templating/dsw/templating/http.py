@@ -18,7 +18,7 @@ LOG = logging.getLogger(__name__)
 
 # Keyword arguments that must not be overridden by a template as they would
 # weaken the security controls applied here
-FORBIDDEN_KWARGS = frozenset({'hooks', 'proxies', 'timeout', 'verify'})
+FORBIDDEN_KWARGS = frozenset({'hooks', 'proxies', 'stream', 'timeout', 'verify'})
 # Statuses after which the request method is changed to GET (as in requests)
 REDIRECT_TO_GET_STATUSES = frozenset({301, 302, 303})
 SAFE_METHODS = frozenset({'GET', 'HEAD', 'OPTIONS'})
@@ -83,6 +83,8 @@ class RequestsWrapper:
                 verify=True,
                 **kwargs,
             )
+            # the body is read already; through them a template could send requests past the policy
+            response.raw = response.connection = None
             if not follow_redirects or not response.is_redirect:
                 return response
             if redirects >= self.policy.max_redirects:

@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.1.3]
+
+### Fixed
+
+- Steps of a template accept only the options, modules and files they document (see the changelog of `dsw-templating`); a template that uses any other fails with an error naming it
+- Names of template files have to be paths within the template
 
 ## [5.1.2]
 
@@ -641,7 +647,7 @@ Released for version consistency with other DSW tools.
 - Moved from [ds-wizard/document-worker](https://github.com/ds-wizard/document-worker) to the monorepo
 
 
-[Unreleased]: /../../compare/v5.1.2...main
+[Unreleased]: /../../compare/v5.1.3...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -739,3 +745,4 @@ Released for version consistency with other DSW tools.
 [5.1.0]: /../../tree/v5.1.0
 [5.1.1]: /../../tree/v5.1.1
 [5.1.2]: /../../tree/v5.1.2
+[5.1.3]: /../../tree/v5.1.3

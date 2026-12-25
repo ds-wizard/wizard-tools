@@ -9,6 +9,7 @@ import jinja2
 
 from ..consts import DEFAULT_ENCODING
 from ..documents import DocumentFile, FileFormats
+from ..paths import inside
 from .base import register_step
 from .template import JinjaPoweredStep
 
@@ -40,7 +41,7 @@ class EnrichDocxStep(JinjaPoweredStep):
 
     def _static_rewrite(self, rewrite_file: str) -> str:
         try:
-            path = self.template.template_dir / rewrite_file
+            path = inside(self.template.template_dir, rewrite_file)
             return path.read_text(encoding=DEFAULT_ENCODING)
         except Exception as e:
             self.raise_exc(f'Failed loading Jinja2 template: {e}')
@@ -59,7 +60,7 @@ class EnrichDocxStep(JinjaPoweredStep):
 
     def _rewrite(self, docx_dir: pathlib.Path, context: dict):
         for target_file, rewrite in self.rewrites.items():
-            target = docx_dir / target_file
+            target = inside(docx_dir, target_file)
             existing_content = None
             if target.is_file() and target.exists():
                 existing_content = target.read_text(encoding=DEFAULT_ENCODING)

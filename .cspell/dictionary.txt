@@ -183,3 +183,5 @@ Deutsch
 getpid
 killpg
 pids
+SPARQL
+FOAF

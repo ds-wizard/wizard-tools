@@ -7,6 +7,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.1.3]
+
+Released for version consistency with other Wizard tools.
 
 ## [5.1.2]
 
@@ -411,7 +414,7 @@ Released for version consistency with other DSW tools.
 - Initial version of `dsw-models` package
 
 
-[Unreleased]: /../../compare/v5.1.2...main
+[Unreleased]: /../../compare/v5.1.3...main
 [3.20.0]: /../../tree/v3.20.0
 [3.20.1]: /../../tree/v3.20.1
 [3.20.2]: /../../tree/v3.20.2
@@ -497,3 +500,4 @@ Released for version consistency with other DSW tools.
 [5.1.0]: /../../tree/v5.1.0
 [5.1.1]: /../../tree/v5.1.1
 [5.1.2]: /../../tree/v5.1.2
+[5.1.3]: /../../tree/v5.1.3
