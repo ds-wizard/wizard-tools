@@ -12,8 +12,8 @@ ENGINES = ('dot', 'neato', 'fdp', 'circo', 'twopi')
 FORMATS = ('svg', 'png', 'pdf')
 
 #: attributes that make Graphviz read a file (or write a reference to one into the output)
-FILE_ATTRIBUTES = frozenset({'image', 'shapefile', 'imagepath', 'fontpath', 'fontnames',
-                             'stylesheet'})
+FILE_ATTRIBUTES = frozenset({'_background', 'image', 'shapefile', 'imagepath', 'fontpath',
+                             'fontnames', 'stylesheet'})
 
 _IMG_TAG = re.compile(r'<\s*img\b', re.IGNORECASE)
 _ID_START = re.compile(r'[A-Za-z_\u0080-\U0010ffff]')
@@ -30,13 +30,20 @@ def dot_escape(value) -> markupsafe.Markup:
     return markupsafe.Markup(text)  # noqa: S704 (escaped for the figure source above)
 
 
+def normalize_source(source: str) -> str:
+    """Leave out what Graphviz could read in another way than `check_source`."""
+    if '\0' in source:
+        raise FigureError('graphviz', 'A null character is not allowed')
+    return source.replace('\r\n', '\n').replace('\r', '\n')
+
+
 def check_source(source: str):
     """Refuse a source that references files, before Graphviz runs."""
-    tokens = _tokens(source)
+    tokens = _join_strings(_tokens(source))
     for index, (kind, value) in enumerate(tokens):
         if kind == 'html' and _IMG_TAG.search(value):
             raise FigureError('graphviz', '<IMG> in an HTML-like label is not allowed')
-        if kind not in ('id', 'string') or index + 1 >= len(tokens) \
+        if kind == 'op' or index + 1 >= len(tokens) \
                 or tokens[index + 1] != ('op', '='):
             continue
         name = value.lower()
@@ -45,6 +52,18 @@ def check_source(source: str):
         if name == 'fontname' and index + 2 < len(tokens) \
                 and re.search(r'[/\\]', tokens[index + 2][1]):
             raise FigureError('graphviz', 'A file path as "fontname" is not allowed')
+
+
+def _join_strings(tokens: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Join `"a" + "b"`, which is one string for Graphviz."""
+    joined: list[tuple[str, str]] = []
+    for kind, value in tokens:
+        if kind == 'string' and len(joined) > 1 and joined[-1] == ('op', '+') \
+                and joined[-2][0] == 'string':
+            joined.pop()
+            value = joined.pop()[1] + value
+        joined.append((kind, value))
+    return joined
 
 
 def _tokens(source: str) -> list[tuple[str, str]]:  # noqa: C901, PLR0912
@@ -70,7 +89,9 @@ def _tokens(source: str) -> list[tuple[str, str]]:  # noqa: C901, PLR0912
             pos += 1
             value = []
             while pos < size and source[pos] != '"':
-                if source[pos] == '\\' and pos + 1 < size:
+                if source.startswith('\\\n', pos):  # the string continues on the next line
+                    pos += 2
+                elif source[pos] == '\\' and pos + 1 < size:
                     value.append(source[pos:pos + 2])
                     pos += 2
                 else:

@@ -25,6 +25,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   everything they started on a timeout, and the figure renderers also when they write more than
   `max_output_bytes`
 
+### Fixed
+
+- Images in HTML are embedded before the `pandoc` step converts it, under the same `security` configuration as in the `weasyprint` step
+- `args`, `filters` and `template` of the `pandoc` step accept only what `support/steps/pandoc.md` lists
+- `json`, `datetime`, `zoneinfo` and `rdflib` in Jinja offer only what `support/steps/jinja.md` lists, and `assets(...).path` is just a path
+- `requests` in Jinja no longer supports `stream`, nor `raw` and `connection` of a response
+- Files named in the `excel` and `enrich-docx` steps have to be in the template, and the `tmpdir` workbook option is ignored
+- The `@context` of JSON-LD has to be embedded in the document, in Jinja and in the `rdflib-convert` step
+
 
 ## [5.1.0]
 

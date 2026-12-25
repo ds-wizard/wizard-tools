@@ -230,3 +230,5 @@ rects
 updatex
 updatey
 xlim
+SPARQL
+FOAF

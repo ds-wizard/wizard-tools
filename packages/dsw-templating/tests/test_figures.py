@@ -151,6 +151,14 @@ def test_escapes_take_the_text_of_markup():
     'digraph { stylesheet="https://example.com/x.css" }',
     'digraph { a [fontname="/etc/hosts"] }',
     'digraph { a [label=<<TABLE><TR><TD><IMG SRC="/etc/hosts"/></TD></TR></TABLE>>] }',
+    'digraph { _background="I 0 0 9 9 10 -/etc/hosts" }',
+    # other ways to write the name of the attribute
+    'digraph { a ["i" + /* c */ "ma" + "ge"="/etc/hosts"] }',
+    'digraph { a ["im\\\nage"="/etc/hosts"] }',
+    'digraph { a ["im\\\r\nage"="/etc/hosts"] }',
+    'digraph { a [<image>="/etc/hosts"] }',
+    'digraph { a ["image\0"="/etc/hosts"] }',
+    'digraph { a [\n# comment\rimage="/etc/hosts"\n] }',
 ])
 def test_graphviz_file_references_are_refused_before_the_tool_runs(source, figures, monkeypatch):
     monkeypatch.setattr('dsw.templating.figures.service.run_tool', pytest.fail)
@@ -162,6 +170,7 @@ def test_graphviz_file_references_are_refused_before_the_tool_runs(source, figur
     'digraph { a [label="image=/etc/hosts"] }',
     '// image="/etc/hosts"\ndigraph { a }',
     'digraph { a [label=<<B>image</B>>] }',
+    'digraph { a [label="ima" + "ge"] }',
 ])
 def test_graphviz_mentions_in_text_are_allowed(source):
     graphviz_module.check_source(source)

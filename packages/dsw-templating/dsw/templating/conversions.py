@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import logging
+import pathlib
 import shlex
 import typing
 
 from . import consts
 from .documents import FileFormat, FileFormats
 from .exceptions import require
+from .paths import inside
 from .process import ProcessError, run_process
+from .safe_globals import check_jsonld
 
 
 if typing.TYPE_CHECKING:
@@ -43,6 +46,20 @@ class FormatConversionError(Exception):
 
 class Pandoc:
 
+    #: options a template may use; others run code, or open files even in the Pandoc sandbox
+    FLAGS = frozenset({
+        '--ascii', '--html-q-tags', '--incremental', '-i', '--list-tables', '--number-sections',
+        '-N', '--preserve-tabs', '-p', '--reference-links', '--section-divs', '--standalone', '-s',
+        '--strip-comments', '--table-of-contents', '--toc',
+    })
+    OPTIONS = frozenset({
+        '--columns', '--dpi', '--eol', '--epub-chapter-level', '--id-prefix',
+        '--markdown-headings', '--metadata', '-M', '--number-offset', '--reference-location',
+        '--shift-heading-level-by', '--slide-level', '--split-level', '--tab-stop',
+        '--toc-depth', '--top-level-division', '--variable', '-V', '--wrap',
+    })
+    LEGACY_FILTER = 'pandoc-docx-pagebreakpy'
+
     def __init__(self, settings: PandocSettings, filter_names: list[str],
                  template_name: str | None):
         self.settings = settings
@@ -73,9 +90,9 @@ class Pandoc:
     def __call__(self, *, source_format: FileFormat, target_format: FileFormat,
                  data: bytes, metadata: dict, workdir: str) -> bytes:
         args = ['-f', source_format.name, '-t', target_format.name, '-o', '-']
-        template_args = self.extract_template_args(metadata)
+        template_args = self.extract_template_args(metadata, pathlib.Path(workdir))
         extra_args = self._extra_args()
-        command = self.settings.command + template_args + extra_args + args
+        command = [*self.settings.command, '--sandbox'] + template_args + extra_args + args
         return run_conversion(
             args=command,
             workdir=workdir,
@@ -87,8 +104,25 @@ class Pandoc:
         )
 
     @staticmethod
-    def extract_template_args(metadata: dict):
-        return shlex.split(metadata.get('args', ''))
+    def extract_template_args(metadata: dict, template_dir: pathlib.Path) -> list[str]:
+        given = shlex.split(metadata.get('args', ''))
+        args: list[str] = []
+        while given:
+            arg = given.pop(0)
+            name, has_value, value = arg.partition('=')
+            if name in Pandoc.FLAGS:
+                args.append(arg)
+                continue
+            if not has_value and given:
+                value = given.pop(0)
+            if name == '--reference-doc':
+                value = str(inside(template_dir, value))
+            elif name not in Pandoc.OPTIONS and \
+                    (name, value) != ('--filter', Pandoc.LEGACY_FILTER):
+                raise ValueError(f'Pandoc option "{name}" is not allowed in templates')
+            # one argument, so that a value is never taken for another option
+            args.extend([f'{name}={value}'] if name.startswith('--') else [name, value])
+        return args
 
 
 class RdfLibConvert:
@@ -107,9 +141,11 @@ class RdfLibConvert:
 
     def __call__(self, *, source_format: FileFormat, target_format: FileFormat,
                  data: bytes, metadata: dict) -> bytes:
+        text = data.decode(consts.DEFAULT_ENCODING)
+        check_jsonld(text)
         g = self.rdflib.Dataset()
         g.parse(
-            data=data.decode(consts.DEFAULT_ENCODING),
+            data=text,
             format=self.FORMATS.get(source_format) or 'turtle',
         )
         return g.serialize(

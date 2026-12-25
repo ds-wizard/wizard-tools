@@ -21,6 +21,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Requires Python 3.15
 - Without `s3.username` and `s3.password` (`S3_USERNAME`, `S3_PASSWORD`), the worker uses the AWS credential chain instead of the former defaults `minio` and `minioPassword`; set them if you relied on those
 
+### Fixed
+
+- Steps of a template accept only the options, modules and files they document (see the changelog of `dsw-templating`); a template that uses any other fails with an error naming it
+- Names of template files have to be paths within the template
+
 
 ## [5.1.0]
 

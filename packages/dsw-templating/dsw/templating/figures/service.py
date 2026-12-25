@@ -35,7 +35,7 @@ class Figures:
     def graphviz(self, source, *, engine: str = 'dot', fmt: str = SVG,
                  formats: tuple[str, ...] = FILTER_FORMATS, **accessibility) -> Figure:
         fmt = check_format('graphviz', fmt, (f for f in graphviz.FORMATS if f in formats))
-        text = str(source)
+        text = graphviz.normalize_source(str(source))
         data = text.encode()
         check_source_size('graphviz', data, self.limits)
         graphviz.check_source(text)

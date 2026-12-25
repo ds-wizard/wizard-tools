@@ -9,6 +9,8 @@ import dataclasses
 import importlib.resources
 import pathlib
 
+from .paths import inside
+
 
 def bundled_pandoc_filters() -> pathlib.Path:
     """Directory with the Pandoc filters shipped with this package."""
@@ -38,7 +40,7 @@ class PandocSettings:
 
     def filter_path(self, name: str) -> pathlib.Path | None:
         for filter_dir in self.filter_dirs:
-            path = filter_dir / name
+            path = inside(filter_dir, name)
             if path.is_file():
                 return path
         return None
@@ -46,7 +48,7 @@ class PandocSettings:
     def template_path(self, name: str) -> pathlib.Path | None:
         if self.templates_dir is None:
             return None
-        path = self.templates_dir / name
+        path = inside(self.templates_dir, name)
         return path if path.is_file() else None
 
 

@@ -4,6 +4,8 @@ import base64
 import json
 import logging
 import mimetypes
+import pathlib
+import re
 import typing
 import uuid
 
@@ -15,7 +17,6 @@ from .settings import RenderSettings
 
 
 if typing.TYPE_CHECKING:
-    import pathlib
     from collections.abc import Iterable
 
     from pluggy import PluginManager
@@ -66,7 +67,8 @@ class Asset:
         self.name = name
         self.content_type = content_type
         self.data = data
-        self.path = path
+        # templates get the asset itself, so nothing that opens other files
+        self.path = pathlib.PurePath(path)
 
     @property
     def is_image(self) -> bool:
@@ -190,6 +192,10 @@ class Template:
     def _fetch_project_file(self, file_uuid: str, name: str,
                             content_type: str) -> Asset | None:
         LOG.info('Fetching project file "%s"', file_uuid)
+        # comes from the template and becomes a part of a path
+        if not re.fullmatch(r'[\w-]+', file_uuid):
+            LOG.error('Invalid project file UUID "%s"', file_uuid)
+            return None
         if self._project_files is None:
             LOG.warning('No project files available, cannot fetch project file')
             return None

@@ -59,8 +59,8 @@ digraph dmp {
 
 Sources may not read files or fetch anything. These are refused before the tool runs:
 
-* Graphviz: the attributes `image`, `shapefile`, `imagepath`, `fontpath`, `fontnames` and
-  `stylesheet`, a `fontname` that is a path, and `<IMG>` in HTML-like labels;
+* Graphviz: the attributes `_background`, `image`, `shapefile`, `imagepath`, `fontpath`,
+  `fontnames` and `stylesheet`, a `fontname` that is a path, and `<IMG>` in HTML-like labels;
 * d2: imports (`@file`, `...@file`), icons (`icon:`) and images (`shape: image`).
 
 d2 also runs with local files disallowed and without bundling images.
