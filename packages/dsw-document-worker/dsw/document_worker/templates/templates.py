@@ -18,6 +18,7 @@ from dsw.templating import (
     register_plugin_steps,
 )
 from dsw.templating import Template as TemplateEngine
+from dsw.templating.paths import inside
 from dsw.templating.settings import bundled_pandoc_filters
 
 from .. import consts
@@ -143,7 +144,7 @@ class Template:
 
     def _store_asset(self, asset: DBDocumentTemplateAsset):
         LOG.debug('Storing asset %s (%s)', asset.uuid, asset.file_name)
-        local_path = self.template_dir / asset.file_name
+        local_path = inside(self.template_dir, asset.file_name)
         local_path.parent.mkdir(parents=True, exist_ok=True)
         result = Context.get().app.s3.download_template_asset(
             tenant_uuid=self.tenant_uuid,
@@ -156,7 +157,7 @@ class Template:
 
     def _store_file(self, file: DBDocumentTemplateFile):
         LOG.debug('Storing file %s (%s)', file.uuid, file.file_name)
-        local_path = self.template_dir / file.file_name
+        local_path = inside(self.template_dir, file.file_name)
         local_path.parent.mkdir(parents=True, exist_ok=True)
         local_path.write_text(
             data=file.content,
@@ -165,18 +166,18 @@ class Template:
 
     def _delete_asset(self, asset: DBDocumentTemplateAsset):
         LOG.debug('Deleting asset %s (%s)', asset.uuid, asset.file_name)
-        local_path = self.template_dir / asset.file_name
+        local_path = inside(self.template_dir, asset.file_name)
         local_path.unlink(missing_ok=True)
 
     def _delete_file(self, file: DBDocumentTemplateFile):
         LOG.debug('Deleting file %s (%s)', file.uuid, file.file_name)
-        local_path = self.template_dir / file.file_name
+        local_path = inside(self.template_dir, file.file_name)
         local_path.unlink(missing_ok=True)
 
     def _update_asset(self, asset: DBDocumentTemplateAsset):
         LOG.debug('Updating asset %s (%s)', asset.uuid, asset.file_name)
         old_asset = self.db_template.assets[asset.uuid]
-        local_path = self.template_dir / asset.file_name
+        local_path = inside(self.template_dir, asset.file_name)
         if old_asset.updated_at == asset.updated_at and local_path.exists():
             LOG.debug('- Asset %s (%s) did not change', asset.uuid, asset.file_name)
             return
@@ -185,7 +186,7 @@ class Template:
     def _update_file(self, file: DBDocumentTemplateFile):
         LOG.debug('Updating file %s (%s)', file.uuid, file.file_name)
         old_file = self.db_template.files[file.uuid]
-        local_path = self.template_dir / file.file_name
+        local_path = inside(self.template_dir, file.file_name)
         if old_file.updated_at == file.updated_at and local_path.exists():
             LOG.debug('- File %s (%s) did not change', file.uuid, file.file_name)
             return

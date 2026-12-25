@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import datetime
 import json
 import typing
-import zoneinfo
 
 import jinja2
 import jinja2.exceptions
@@ -12,9 +10,9 @@ from dsw.models.document_context.graph import ProjectFile
 
 from ..consts import DEFAULT_ENCODING, JINJA_EXTENSIONS, JINJA_I18N_TRIMMED
 from ..documents import DocumentFile, FileFormat, FileFormats
-from ..exceptions import optional
 from ..filters import filters
 from ..http import RequestsWrapper
+from ..safe_globals import DATETIME, JSON, ZONEINFO, rdflib_global
 from ..tests import tests
 from ..urls import UrlPolicy
 from ..utils import JinjaEnvironment
@@ -154,10 +152,10 @@ class JinjaPoweredStep(Step):
         settings = self.template.settings
         template_cfg = settings.template
         self._j2_globals.update({
-            'rdflib': optional('rdflib', 'rdf'),
-            'json': json,
-            'datetime': datetime,
-            'zoneinfo': zoneinfo,
+            'rdflib': rdflib_global(),
+            'json': JSON,
+            'datetime': DATETIME,
+            'zoneinfo': ZONEINFO,
         })
         if template_cfg is not None:
             global_vars: dict[str, typing.Any] = {'secrets': template_cfg.secrets}

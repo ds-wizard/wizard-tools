@@ -12,6 +12,7 @@ import dateutil.parser
 
 from ..documents import DocumentFile, FileFormats
 from ..exceptions import require
+from ..paths import inside
 from .base import FormatStepError, Step, register_step
 
 
@@ -850,11 +851,11 @@ class WorkbookBuilder:
     @staticmethod
     def _setup_worksheet_background(worksheet: Worksheet, data: dict):
         if 'background' in data:
-            if 'filename' in data['background']:
-                worksheet.set_background(data['background']['filename'])
-            elif 'b64bytes' in data['background']:
+            if 'b64bytes' in data['background']:
                 bytes_io = _b64img2io(data['background']['b64bytes'])
                 worksheet.set_background(bytes_io)
+            elif 'filename' in data['background']:
+                worksheet.set_background(data['background']['filename'])
 
     def _replace_nested_formats(self, data: dict, keys: frozenset[str]):
         if not isinstance(data, dict):
@@ -899,7 +900,8 @@ class WorkbookBuilder:
 
     @staticmethod
     def build_to_bytes(tmp_file: pathlib.Path, input_data: dict) -> bytes:
-        options = input_data.get('options')
+        # temporary files stay in the directory of this step, whatever the template says
+        options = {**(input_data.get('options') or {}), 'tmpdir': str(tmp_file.parent)}
         tmp_file.unlink(missing_ok=True)
         xlsxwriter = require('xlsxwriter', 'excel')
         with xlsxwriter.Workbook(str(tmp_file), options) as workbook:
@@ -918,6 +920,13 @@ class WorkbookBuilder:
 
 class ExcelStep(Step):
     NAME = 'excel'
+    #: keys naming a file, and those with its data instead
+    FILE_KEYS = {
+        'filename': 'b64bytes',
+        'image_left': 'image_data_left',
+        'image_center': 'image_data_center',
+        'image_right': 'image_data_right',
+    }
 
     def __init__(self, template, options: dict):
         super().__init__(template, options)
@@ -941,6 +950,23 @@ class ExcelStep(Step):
             self.raise_exc(f'Failed to parse JSON for Excel: {str(e)}')
         return data
 
+    def _resolve_files(self, input_data: dict):
+        """Let the workbook read only files of the template."""
+        template_dir = self.template.template_dir
+        for vba_project in input_data.get('vba_projects', _EMPTY_LIST):
+            vba_project['project'] = str(inside(template_dir, str(vba_project['project'])))
+        nodes = [input_data.get('sheets')]
+        while nodes:
+            node = nodes.pop()
+            if isinstance(node, list):
+                nodes.extend(node)
+            elif isinstance(node, dict):
+                nodes.extend(node.values())
+                for key, data_key in self.FILE_KEYS.items():
+                    # with the data given, it is just a name
+                    if node.get(key) and data_key not in node:
+                        node[key] = str(inside(template_dir, str(node[key])))
+
     def execute_follow(self, document: DocumentFile, context: dict) -> DocumentFile:
         input_data = self._get_data(document)
         is_xlsm = WorkbookBuilder.is_xlsm(input_data)
@@ -948,6 +974,7 @@ class ExcelStep(Step):
         if is_xlsm:
             file_format = FileFormats.XLSM
         try:
+            self._resolve_files(input_data)
             with tempfile.TemporaryDirectory() as temp_dir:
                 root = pathlib.Path(temp_dir)
                 data = WorkbookBuilder.build_to_bytes(

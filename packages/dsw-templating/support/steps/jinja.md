@@ -30,6 +30,8 @@ Other `policy.*` options map to [Jinja2 policies](https://jinja.palletsprojects.
 * The experimental `i18n-dir`, `i18n-domain` and `i18n-lang` options have been **removed** and are ignored. Translations are provided per document as [document template locales](../Translations.md), not shipped inside the template.
 * Using file extension `.j2` or `.jinja2` for templates is just a convention.
 * The document context is provided in `ctx` variable, other variables, filters, and tests are documented in other documents.
+* `json` (`dumps`, `loads`), `datetime`, `zoneinfo` (`ZoneInfo`, `available_timezones`) and `rdflib` offer only what is safe in a template, not the whole Python modules. For `rdflib`, that is graphs in memory (`Graph`, `Dataset`, `ConjunctiveGraph`), terms and namespaces: data are parsed from `data=` only, `serialize` of a graph returns a string, results of a query can only be iterated, JSON-LD contexts have to be embedded, and SPARQL queries cannot use `SERVICE` or `FROM`.
+* `assets(...).path` is just a path (e.g. for the `excel` step), it does not open the file; use `data`.
 * If enabled via `templates.<id>.requests.enabled` in the worker configuration, a `requests` object is available for making HTTP requests from the template. Enabling it means that the template can reach any host the worker can reach, and the response can be embedded in the document. Therefore:
   * only `http` and `https` URLs are allowed,
   * hosts resolving to private, loopback, or link-local addresses (e.g. cloud metadata endpoints) are rejected unless allowed via the `security` configuration,

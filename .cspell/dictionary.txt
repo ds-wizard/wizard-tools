@@ -180,3 +180,5 @@ zenodo
 
 # Language names (POT header examples)
 Deutsch
+SPARQL
+FOAF

@@ -7,6 +7,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.0.3]
+
+### Fixed
+
+- Images in HTML are embedded before the `pandoc` step converts it, under the same `security` configuration as in the `weasyprint` step
+- `args`, `filters` and `template` of the `pandoc` step accept only what `support/steps/pandoc.md` lists
+- `json`, `datetime`, `zoneinfo` and `rdflib` in Jinja offer only what `support/steps/jinja.md` lists, and `assets(...).path` is just a path
+- `requests` in Jinja no longer supports `stream`, nor `raw` and `connection` of a response
+- Files named in the `excel` and `enrich-docx` steps have to be in the template, and the `tmpdir` workbook option is ignored
+- The `@context` of JSON-LD has to be embedded in the document, in Jinja and in the `rdflib-convert` step
 
 ## [5.0.2]
 
@@ -54,8 +64,9 @@ Released for version consistency with other Wizard tools.
 - Plugins use the `dsw-templating` pluggy project and the `dsw_templating_plugins` entry point
 - The `pandoc-docx-pagebreakpy` Pandoc filter is a command of this package (`docx` extra) instead of a separate addon installed only in the document worker image
 
-[Unreleased]: /../../compare/v5.0.2...main
+[Unreleased]: /../../compare/v5.0.3...main
 [4.35.0]: /../../tree/v4.35.0
 [5.0.0]: /../../tree/v5.0.0
 [5.0.1]: /../../tree/v5.0.1
 [5.0.2]: /../../tree/v5.0.2
+[5.0.3]: /../../tree/v5.0.3

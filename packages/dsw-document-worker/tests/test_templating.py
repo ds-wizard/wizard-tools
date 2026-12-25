@@ -12,7 +12,7 @@ from dsw.document_worker.config import (
     TemplatesConfig,
 )
 from dsw.document_worker.exceptions import JobError, create_job_error
-from dsw.document_worker.templates.templates import render_settings
+from dsw.document_worker.templates.templates import Template, render_settings
 from dsw.templating import FormatStepError, TemplateTriggeredError
 from dsw.templating.conversions import Pandoc
 from dsw.templating.settings import bundled_pandoc_filters
@@ -180,3 +180,17 @@ def test_context_config_uses_worker_configuration():
         'primaryColor': '#111111',
         'logoUrl': 'https://fw.example.org/logo.png',
     }
+
+
+@pytest.mark.parametrize('file_name', ['../other/f.j2', '/tmp/f.j2'])
+def test_template_files_stay_in_template_directory(fake_context, tmp_path, file_name):
+    template = Template.__new__(Template)
+    template.template_dir = tmp_path / 'template'
+    file = types.SimpleNamespace(uuid='u', file_name=file_name, content='x')
+    for method in (template._store_file, template._delete_file,
+                   template._store_asset, template._delete_asset):
+        with pytest.raises(ValueError, match='outside'):
+            method(file)
+    file.file_name = 'src/f.j2'
+    template._store_file(file)
+    assert (tmp_path / 'template' / 'src' / 'f.j2').read_text(encoding='utf-8') == 'x'

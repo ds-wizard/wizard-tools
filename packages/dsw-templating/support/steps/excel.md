@@ -310,7 +310,7 @@ For header and footer, the syntax of `content` is according to the [documentatio
 
 ### `vba_projects`
 
-List of VBA projects (with macros) to be embedded in the spreadsheet.
+List of VBA projects (with macros) to be embedded in the spreadsheet, as files of the template.
 
 ```json
 {

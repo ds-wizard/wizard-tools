@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pathlib
 
+from jinja2.sandbox import unsafe
+
 from . import consts
 
 
@@ -137,6 +139,7 @@ class DocumentFile:
     def filename(self, name: str) -> str:
         return f'{name}.{self.file_format.file_extension}'
 
+    @unsafe  # not for templates
     def store(self, name: str):
         pathlib.Path(self.filename(name)).write_bytes(self.content)
 
