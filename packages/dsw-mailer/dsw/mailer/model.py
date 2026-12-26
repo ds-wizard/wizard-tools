@@ -246,8 +246,8 @@ class MailMessage:
     from_name: str | None = None
     recipients: list[str] = dataclasses.field(default_factory=list)
     subject: str = ''
-    plain_body: str | None = None
-    html_body: str | None = None
+    plain_body: str | None = dataclasses.field(default=None, repr=False)
+    html_body: str | None = dataclasses.field(default=None, repr=False)
     html_images: list[MailAttachment] = dataclasses.field(default_factory=list)
     attachments: list[MailAttachment] = dataclasses.field(default_factory=list)
     msg_id: str | None = None
@@ -263,4 +263,4 @@ class MailMessage:
 class MailAttachment:
     name: str
     content_type: str
-    data: bytes
+    data: bytes = dataclasses.field(repr=False)

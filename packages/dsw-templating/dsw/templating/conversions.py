@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import logging
+import os
 import pathlib
 import shlex
+import shutil
 import subprocess
 import typing
 
@@ -20,14 +22,28 @@ if typing.TYPE_CHECKING:
 LOG = logging.getLogger(__name__)
 
 
+def find_tool(name: str) -> str:
+    """Full path of a tool given by its name, searched only in absolute folders of PATH.
+
+    The search of the system may start in the current folder, which can be a template project.
+    """
+    if pathlib.Path(name).name != name:
+        return name
+    for folder in map(pathlib.Path, os.get_exec_path()):
+        if folder.is_absolute() and (path := shutil.which(str(folder / name))):
+            return path
+    raise FileNotFoundError(name)
+
+
 def run_conversion(*, args: list, workdir: str, input_data: bytes, name: str,
                    source_format: FileFormat, target_format: FileFormat, timeout=None) -> bytes:
     command = ' '.join(args)
     LOG.info('Calling "%s" to convert from %s to %s',
              command, source_format, target_format)
     try:
-        proc = subprocess.Popen(args, cwd=workdir, stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        proc = subprocess.Popen([find_tool(args[0]), *args[1:]], cwd=workdir,
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
     except FileNotFoundError as e:
         raise FormatConversionError(
             name, source_format, target_format,

@@ -7,6 +7,17 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.0.4]
+
+### Fixed
+
+- A job may take 5 minutes unless `experimental.jobTimeout` (`EXPERIMENTAL_JOB_TIMEOUT`) sets
+  another limit in seconds; an empty value turns the limit off
+- Text over 20,000 characters (`documents.maxMarkdownLength`, `DOCUMENTS_MAX_MARKDOWN_LENGTH`) is not
+  converted from Markdown, but kept as plain text
+- `repr` of the template configuration leaves out `secrets`
+- Files of a project are downloaded for each document and removed when it is finished
+
 ## [5.0.3]
 
 ### Fixed
@@ -641,7 +652,7 @@ Released for version consistency with other DSW tools.
 - Moved from [ds-wizard/document-worker](https://github.com/ds-wizard/document-worker) to the monorepo
 
 
-[Unreleased]: /../../compare/v5.0.3...main
+[Unreleased]: /../../compare/v5.0.4...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -739,3 +750,4 @@ Released for version consistency with other DSW tools.
 [5.0.1]: /../../tree/v5.0.1
 [5.0.2]: /../../tree/v5.0.2
 [5.0.3]: /../../tree/v5.0.3
+[5.0.4]: /../../tree/v5.0.4

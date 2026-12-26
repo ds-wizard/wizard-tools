@@ -150,7 +150,6 @@ def test_render_context_defaults_from_dot_env(fixtures_path: pathlib.Path,
         'render', template_path.as_posix(), '-c', (template_path / 'context.json').as_posix(),
         '-F', 'JSON Data', '-o', output.as_posix(),
     ])
-    monkeypatch.delenv('DOCUMENT_CONTEXT_SERVICE_NAME', raising=False)  # set by load_dotenv
     assert result.exit_code == 0, result.output
     config = json.loads(output.read_text(encoding='utf-8'))['config']
     assert config['serviceName'] == 'Dot Env Wizard'

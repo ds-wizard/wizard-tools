@@ -110,3 +110,18 @@ def test_reset_command(captured):
     assert event['tags'] == {'component': 'document_worker'}
     assert 'user' not in event
     assert event['contexts']['trace']['trace_id'] != command.uuid.replace('-', '')
+
+
+def test_logs_are_breadcrumbs_and_variables_are_not_sent(captured):
+    logging.getLogger('test').warning('before')
+    try:
+        password = 'swordfish'  # noqa: S105
+        raise ValueError(len(password))
+    except ValueError as e:
+        SentryReporter.capture_exception(e)
+
+    event = captured[-1]
+    assert [b['message'] for b in event['breadcrumbs']['values']] == ['before']
+    frames = event['exception']['values'][0]['stacktrace']['frames']
+    assert frames
+    assert not any(frame.get('vars') for frame in frames)

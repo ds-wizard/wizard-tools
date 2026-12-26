@@ -5,10 +5,16 @@ import typing
 
 import jinja2
 import jinja2.exceptions
+import jinja2.loaders
 
 from dsw.models.document_context.graph import ProjectFile
 
-from ..consts import DEFAULT_ENCODING, JINJA_EXTENSIONS, JINJA_I18N_TRIMMED
+from ..consts import (
+    DEFAULT_ENCODING,
+    JINJA_EXTENSIONS,
+    JINJA_I18N_TRIMMED,
+    PROJECT_FILES_DIR,
+)
 from ..documents import DocumentFile, FileFormat, FileFormats
 from ..filters import filters
 from ..http import RequestsWrapper
@@ -40,6 +46,17 @@ class JSONStep(Step):
         return self.raise_exc(f'Step "{self.NAME}" cannot process other files')
 
 
+class TemplateLoader(jinja2.FileSystemLoader):
+    """Loads files of the template, not those of the project."""
+
+    @typing.override
+    def get_source(self, environment: jinja2.Environment, template: str):
+        parts = jinja2.loaders.split_template_path(template)
+        if parts and parts[0].casefold() == PROJECT_FILES_DIR:
+            raise jinja2.TemplateNotFound(template)
+        return super().get_source(environment, template)
+
+
 class JinjaPoweredStep(Step):
     OPTION_JINJA_EXT = 'jinja-ext'
 
@@ -51,7 +68,7 @@ class JinjaPoweredStep(Step):
 
         try:
             self.j2_env = JinjaEnvironment(
-                loader=jinja2.FileSystemLoader(searchpath=template.template_dir),
+                loader=TemplateLoader(searchpath=template.template_dir),
                 extensions=[
                     *JINJA_EXTENSIONS,
                     'jinja2.ext.i18n',

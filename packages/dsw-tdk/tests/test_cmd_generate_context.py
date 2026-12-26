@@ -1,4 +1,5 @@
 import datetime
+import gzip
 import json
 import pathlib
 
@@ -7,8 +8,9 @@ import pytest
 
 from dsw.models.document_context.validation import validate_context
 from dsw.tdk import main
+from dsw.tdk.config import CONFIG
 from dsw.tdk.context import generate
-from dsw.tdk.context.inputs import sample_input
+from dsw.tdk.context.inputs import read_bundle_file, sample_input
 from dsw.tdk.context.profiles import PERMISSION_SETS, PROFILE_BY_NAME, PROFILES
 from dsw.tdk.context.sample_km import SAMPLE_KM_PATH, render_sample_km
 
@@ -176,3 +178,13 @@ def test_cli_without_seed_prints_it(tmp_path: pathlib.Path):
     result = run('--sample', '-o', str(tmp_path))
     assert result.exit_code == 0
     assert 'No --seed given, using' in result.output
+
+
+def test_bundle_size_limit(tmp_path: pathlib.Path, monkeypatch):
+    bundle = tmp_path / 'sample.km.gz'
+    data = SAMPLE_KM_PATH.read_bytes()
+    bundle.write_bytes(gzip.compress(data))
+    assert read_bundle_file(bundle).id
+    monkeypatch.setattr(CONFIG, 'max_unpacked_size', len(data) - 1)
+    with pytest.raises(ValueError, match='Bundle has more than'):
+        read_bundle_file(bundle)

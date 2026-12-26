@@ -6,9 +6,10 @@ by ``(uuid, updated_at)``; the backend deletes it and bumps ``updated_at`` when 
 """
 from __future__ import annotations
 
-import gettext
 import logging
+import re
 import typing
+from gettext import GNUTranslations, NullTranslations
 
 import polib
 
@@ -29,6 +30,64 @@ STAMP_FILE_NAME = 'updated_at'
 MO_CONTENT_TYPE = 'application/octet-stream'
 #: the last resort before the built-in English
 ENGLISH_CODE = 'en'
+PLACEHOLDER_RE = re.compile(r'%\((\w+)\)s')
+TAG_RE = re.compile(r'<[^<>]*>')
+HTML_ESCAPES = str.maketrans({'<': '&lt;', '>': '&gt;', '"': '&#34;', "'": '&#39;'})
+
+
+class MailTranslations(NullTranslations):
+    """Translated texts as they are put in a mail.
+
+    A translation may use only the placeholders of the original text, as plain ``%(name)s``;
+    otherwise the original is used. In HTML, a translation is text: only tags that are also in
+    the original stay (and entities, as translators of HTML may write them).
+    """
+
+    def __init__(self, translations: NullTranslations, *, max_length: int, html: bool = False):
+        super().__init__()
+        self.translations = translations
+        self.max_length = max_length
+        self.html = html
+
+    def _is_usable(self, translated: str, originals: str) -> bool:
+        if len(translated) > self.max_length:
+            return False
+        names = set(PLACEHOLDER_RE.findall(originals))
+        rest = PLACEHOLDER_RE.sub(lambda m: '' if m[1] in names else m[0],
+                                  translated.replace('%%', ''))
+        # a text without variables may contain a percent sign, it is not formatted
+        return '%' not in rest or (not names and '%' in originals.replace('%%', ''))
+
+    def _checked(self, translated: str, original: str, *others: str) -> str:
+        if translated == original:
+            return original
+        if not self._is_usable(translated, ' '.join((original, *others))):
+            LOG.warning('Translation of "%s" cannot be used, using the original', original)
+            return original
+        if not self.html:
+            return translated
+        text = translated.translate(HTML_ESCAPES)
+        for tag in set(TAG_RE.findall(original)):
+            text = text.replace(tag.translate(HTML_ESCAPES), tag)
+        return text
+
+    @typing.override
+    def gettext(self, message: str) -> str:
+        return self._checked(self.translations.gettext(message), message)
+
+    @typing.override
+    def ngettext(self, msgid1: str, msgid2: str, n: int) -> str:
+        return self._checked(self.translations.ngettext(msgid1, msgid2, n),
+                             *((msgid1, msgid2) if n == 1 else (msgid2, msgid1)))
+
+    @typing.override
+    def pgettext(self, context: str, message: str) -> str:
+        return self._checked(self.translations.pgettext(context, message), message)
+
+    @typing.override
+    def npgettext(self, context: str, msgid1: str, msgid2: str, n: int) -> str:
+        return self._checked(self.translations.npgettext(context, msgid1, msgid2, n),
+                             *((msgid1, msgid2) if n == 1 else (msgid2, msgid1)))
 
 
 def match_code[T: DBMailTemplateLocale](code: str, locales: Iterable[T]) -> T | None:
@@ -69,7 +128,7 @@ class LocaleLoader:
         self.cache_dir = cache_dir
         self.tenant_uuid = tenant_uuid
 
-    def load(self, locale: DBMailTemplateLocale) -> gettext.GNUTranslations:
+    def load(self, locale: DBMailTemplateLocale) -> GNUTranslations:
         locale_dir = self.cache_dir / locale.uuid
         mo_path = locale_dir / MO_FILE_NAME
         stamp_path = locale_dir / STAMP_FILE_NAME
@@ -81,7 +140,7 @@ class LocaleLoader:
             self._prepare_mo_file(locale, mo_path)
             stamp_path.write_text(stamp, encoding='utf-8')
         with mo_path.open('rb') as fp:
-            return gettext.GNUTranslations(fp)
+            return GNUTranslations(fp)
 
     def _prepare_mo_file(self, locale: DBMailTemplateLocale, mo_path: pathlib.Path):
         if self._download(locale, MO_FILE_NAME, mo_path):

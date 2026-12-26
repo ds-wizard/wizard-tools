@@ -4,13 +4,16 @@ import copy
 import dataclasses
 import datetime
 import io
+import ipaddress
 import json
 import logging
+import os
 import pathlib
 import shutil
 import tempfile
 import time
 import typing
+import urllib.parse
 import zipfile
 
 import pydantic
@@ -26,8 +29,16 @@ from dsw.templating import ContextDefaults, RenderContext, RenderSettings
 
 from . import consts
 from .api_client import WizardAPIClient, WizardCommunicationError
+from .config import CONFIG
 from .context.document import DocumentOptions, fill_document, load_context
-from .model import Format, Template, TemplateFile, TemplateFileType, TemplateProject
+from .model import (
+    Format,
+    Template,
+    TemplateFile,
+    TemplateFileType,
+    TemplateProject,
+    template_file_path,
+)
 from .pot import PotFile, create_pot_file
 from .render import (
     DirectoryProjectFiles,
@@ -52,6 +63,62 @@ ChangeItem = tuple[watchfiles.Change, pathlib.Path]
 
 def _change(item: ChangeItem, root: pathlib.Path) -> str:
     return f'{item[0].name.upper()}[{item[1].relative_to(root).as_posix()}]'
+
+
+def _folder_name(template_id: str) -> str:
+    name = template_id.replace(':', '_')
+    if name.startswith('.') or consts.REGEX_WIZARD_ID.fullmatch(name) is None:
+        raise RuntimeError(f'Template ID "{template_id}" is not a folder name, use --output')
+    return name
+
+
+def _output_name(document: DocumentFile, name: str) -> str:
+    filename = document.filename(name)
+    if filename.startswith('.') or '/' in filename or '\\' in filename:
+        raise RuntimeError(f'"{filename}" is not a plain file name, use --output')
+    return filename
+
+
+def check_output(path: pathlib.Path, *, force: bool):
+    # a symbolic link counts as well, also when its target does not exist
+    if os.path.lexists(path) and not force:
+        raise RuntimeError(f'File {path} already exists (not forced)')
+
+
+def _is_unencrypted(api_url: str) -> bool:
+    url = urllib.parse.urlsplit(api_url)
+    host = url.hostname or ''
+    if url.scheme != 'http' or host == 'localhost' or host.endswith('.localhost'):
+        return False
+    try:
+        return not ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return True
+
+
+def _unzip_package(zip_data: bytes, target: pathlib.Path):
+    assets = 'template/assets/'
+    with zipfile.ZipFile(io.BytesIO(zip_data)) as pkg:
+        # reading an entry stops at its declared size
+        if len(pkg.infolist()) > CONFIG.max_unpacked_files or \
+                sum(entry.file_size for entry in pkg.infolist()) > CONFIG.max_unpacked_size:
+            raise RuntimeError(f'Package has more than {CONFIG.max_unpacked_files} files or '
+                               f'{CONFIG.max_unpacked_size} bytes '
+                               f'(see --max-unpacked-files and --max-unpacked-size)')
+        for name in pkg.namelist():
+            if name.startswith(assets) and not name.endswith('/'):
+                template_file_path(target / assets, name.removeprefix(assets))
+        pkg.extractall(target)
+
+
+def _check_replaceable(template_dir: pathlib.Path, *, force: bool):
+    if not force:
+        raise RuntimeError(f'Template directory already exists: '
+                           f'{template_dir.as_posix()} (use force?)')
+    if any(template_dir.iterdir()) and \
+            not (template_dir / TemplateProject.TEMPLATE_FILE).is_file():
+        raise RuntimeError(f'Folder is not a template project, not replacing it: '
+                           f'{template_dir.as_posix()}')
 
 
 class TDKProcessingError(RuntimeError):
@@ -180,9 +247,14 @@ class TDKCore:
             raise RuntimeError('No DSW API client specified')
         return self.client
 
-    async def init_client(self, api_url: str, api_key: str):
+    async def init_client(self, api_url: str, api_key: str, *, insecure: bool = False):
         self.logger.info('Connecting to %s', api_url)
-        self.client = WizardAPIClient(api_url=api_url, api_key=api_key)
+        if insecure:
+            self.logger.warning('The certificate of the server is not checked (--insecure)')
+        if _is_unencrypted(api_url):
+            self.logger.warning('The connection is not encrypted, others on the network can '
+                                'read the API key (use https://)')
+        self.client = WizardAPIClient(api_url=api_url, api_key=api_key, insecure=insecure)
         self.remote_version, self.remote_metamodel_version = await self.client.get_api_version()
         user = await self.client.get_current_user()
         self.logger.info('Successfully authenticated as %s %s (%s)',
@@ -289,6 +361,8 @@ class TDKCore:
     async def store_remote(self, force: bool):
         self.template = self.safe_project.template
         self._check_metamodel_version()
+        for file in self.safe_template.files.values():
+            self.logger.info('Template file to upload: %s', file.filename.as_posix())
         self.remote_id = self.safe_template.coordinates
         self.remote_uuid = await self.safe_client.find_template_draft_uuid_by_id(
             template_id=self.remote_id,
@@ -440,8 +514,7 @@ class TDKCore:
             await self._create_template_file(file=file, project_update=True)
 
     def create_pot_file(self, output: pathlib.Path, force: bool) -> PotFile:
-        if output.exists() and not force:
-            raise RuntimeError(f'File {output} already exists (not forced)')
+        check_output(output, force=force)
         template = self.safe_project.safe_template
         self.logger.info('Extracting messages from template files of %s', template.coordinates)
         pot_file = create_pot_file(template)
@@ -466,11 +539,10 @@ class TDKCore:
         rendered_context = copy.deepcopy(context)
         document = self._render_context(context, format_spec, options,
                                         self._translations(options.po_file))
-        name = document.filename(template.id or 'document')
         if output is None:
-            output = pathlib.Path.cwd() / name
-        elif output.is_dir():
-            output = output / name
+            output = pathlib.Path.cwd()
+        if output.is_dir():
+            output = output / _output_name(document, template.id or 'document')
         if write_context is not None:
             path = _context_path(output) if write_context is True else write_context
             self._write(path, dumps_context(rendered_context), force=options.force)
@@ -499,7 +571,7 @@ class TDKCore:
                     rendered_context = copy.deepcopy(context)
                     document = self._render_context(context, format_spec, options,
                                                     translations)
-                    output = output_dir / document.filename(stem)
+                    output = output_dir / _output_name(document, stem)
                     if write_context:
                         self._write(_context_path(output), dumps_context(rendered_context),
                                     force=options.force)
@@ -563,8 +635,7 @@ class TDKCore:
             )
 
     def _write(self, path: pathlib.Path, content: bytes | str, *, force: bool):
-        if path.exists() and not force:
-            raise RuntimeError(f'File {path} already exists (not forced)')
+        check_output(path, force=force)
         self.logger.debug('Writing: %s', path.as_posix())
         if isinstance(content, str):
             content = content.encode(consts.DEFAULT_ENCODING)
@@ -589,8 +660,7 @@ class TDKCore:
             return descriptor
 
     def create_package(self, output: pathlib.Path, force: bool):
-        if output.exists() and not force:
-            raise RuntimeError(f'File {output} already exists (not forced)')
+        check_output(output, force=force)
         self.logger.debug('Opening ZIP file for write: %s', output.as_posix())
         with zipfile.ZipFile(output, mode='w', compression=zipfile.ZIP_DEFLATED) as pkg:
             descriptor = self.safe_project.safe_template.serialize_for_package()
@@ -641,10 +711,7 @@ class TDKCore:
 
     def extract_package(self, zip_data: bytes, template_dir: pathlib.Path | None, force: bool):
         with tempfile.TemporaryDirectory() as tmp_dir:
-            io_zip = io.BytesIO(zip_data)
-            with zipfile.ZipFile(io_zip) as pkg:
-                pkg.extractall(tmp_dir)
-            del io_zip
+            _unzip_package(zip_data, pathlib.Path(tmp_dir))
             tmp_root = pathlib.Path(tmp_dir) / 'template'
             file = tmp_root / 'template.json'
             assets_dir = tmp_root / 'assets'
@@ -658,11 +725,11 @@ class TDKCore:
                                 'to change it to include relevant files')
             self.logger.debug('Preparing template dir')
             if template_dir is None:
-                template_dir = pathlib.Path.cwd() / template.id.replace(':', '_')
+                template_dir = pathlib.Path.cwd() / _folder_name(template.id)
+            for file_item in data.get('files', []):
+                template_file_path(template_dir, file_item['fileName'])
             if template_dir.exists():
-                if not force:
-                    raise RuntimeError(f'Template directory already exists: '
-                                       f'{template_dir.as_posix()} (use force?)')
+                _check_replaceable(template_dir, force=force)
                 shutil.rmtree(template_dir, ignore_errors=True)
             template_dir.mkdir(parents=True)
             self.logger.debug('Extracting template.json from package')
@@ -686,9 +753,8 @@ class TDKCore:
                     target_asset.write_bytes(asset_file.read_bytes())
             self.logger.debug('Extracting files from package')
             for file_item in data.get('files', []):
-                filename = file_item['fileName']
                 content = file_item['content'].replace('\r\n', '\n')
-                target_file = template_dir / filename
+                target_file = template_file_path(template_dir, file_item['fileName'])
                 target_dir = target_file.parent
                 target_dir.mkdir(parents=True, exist_ok=True)
                 target_file.write_text(data=content, encoding=consts.DEFAULT_ENCODING)

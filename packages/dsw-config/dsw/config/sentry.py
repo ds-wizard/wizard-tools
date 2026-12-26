@@ -61,6 +61,8 @@ class SentryReporter:
                         event_level=event_level,
                     ),
                 ],
+                # the values may be passwords or data of users
+                include_local_variables=False,
             )
             sentry_sdk.set_tag('component', component)
 

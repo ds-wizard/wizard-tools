@@ -274,7 +274,7 @@ class PersistentCommand:
     state: str
     component: str
     function: str
-    body: dict
+    body: dict = dataclasses.field(repr=False)
     last_error_message: str | None
     attempts: int
     max_attempts: int
@@ -485,9 +485,9 @@ class DBInstanceConfigMail:
     smtp_port: int | None
     smtp_security: str | None
     smtp_username: str | None
-    smtp_password: str | None
-    aws_access_key_id: str | None
-    aws_secret_access_key: str | None
+    smtp_password: str | None = dataclasses.field(repr=False)
+    aws_access_key_id: str | None = dataclasses.field(repr=False)
+    aws_secret_access_key: str | None = dataclasses.field(repr=False)
     aws_region: str | None
     rate_limit_window: int | None
     rate_limit_count: int | None

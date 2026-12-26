@@ -10,6 +10,7 @@ import dateutil.parser
 from dsw.command_queue import CommandQueue, CommandWorker
 from dsw.config.sentry import SentryReporter
 from dsw.database.database import Database
+from dsw.models.document_context import rendering
 from dsw.models.document_context.graph import check_metamodel_version
 from dsw.models.errors import MetamodelVersionError
 from dsw.models.versions import DOCUMENT_TEMPLATE_METAMODEL_VERSION, MetamodelVersion
@@ -384,6 +385,7 @@ class DocumentWorker(CommandWorker):
 
         self._init_context(workdir=workdir)
         self._init_sentry()
+        self._init_limits()
 
     def _init_context(self, workdir: Path):
         Context.initialize(
@@ -397,6 +399,9 @@ class DocumentWorker(CommandWorker):
         )
         Context.get().update_trace_id('-')
         Context.get().update_document_id('-')
+
+    def _init_limits(self):
+        rendering.MAX_MARKDOWN_LENGTH = self.config.doc.max_markdown_length
 
     def _init_sentry(self):
         SentryReporter.initialize(

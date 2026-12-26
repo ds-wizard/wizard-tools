@@ -156,7 +156,7 @@
                       <br>
                       <br>
                     {% if ctx.appTitle and ctx.clientUrl  %}
-                      <small>{% trans %}This email was generated from{% endtrans %} <a href="{{ ctx.clientUrl }}" target="_blank">{{ ctx.appTitle }}</a>.</small>
+                      <small>{% trans %}This email was generated from{% endtrans %} <a href="{{ ctx.clientUrl }}" target="_blank">{{ ctx.appTitle|e }}</a>.</small>
                       <br>
                     {% endif %}
                     </td>

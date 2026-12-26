@@ -2,10 +2,12 @@ import types
 
 import pytest
 
-from dsw.document_worker.config import DocumentsConfig
+from dsw.document_worker.config import DocumentsConfig, DocumentWorkerConfigParser
 from dsw.document_worker.context import Context
 from dsw.document_worker.exceptions import JobError
 from dsw.document_worker.limits import COMMAND_LIMITS_KEY, LimitsEnforcer
+from dsw.document_worker.worker import DocumentWorker
+from dsw.models.document_context import rendering
 
 
 @pytest.fixture
@@ -63,3 +65,16 @@ def test_doc_size_over_max_size(with_max_size):
 def test_doc_size_without_max_size(with_max_size):
     with_max_size(None)
     LimitsEnforcer.check_doc_size('job', doc_size=10**12)
+
+
+def test_markdown_limit_from_the_configuration(monkeypatch):
+    monkeypatch.setattr(rendering, 'MAX_MARKDOWN_LENGTH', rendering.MAX_MARKDOWN_LENGTH)
+    parser = DocumentWorkerConfigParser()
+    parser.read_string('{}')
+    assert parser.documents.max_markdown_length == rendering.MAX_MARKDOWN_LENGTH
+    parser.read_string('{documents: {maxMarkdownLength: 5}}')
+    worker = DocumentWorker.__new__(DocumentWorker)
+    worker.config = types.SimpleNamespace(doc=parser.documents)
+    worker._init_limits()  # noqa: SLF001
+    assert rendering.render_markdown('**a**') == '<p><strong>a</strong></p>'
+    assert rendering.render_markdown('**ab**') == '<p>**ab**</p>'

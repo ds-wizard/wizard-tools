@@ -26,6 +26,10 @@ REGEX_SEMVER = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+$')
 REGEX_WIZARD_ID = re.compile(r'^[a-zA-Z0-9-_.]+$')
 REGEX_MIME_TYPE = re.compile(r'^(?![-])(?!.*[-]$)[-\w.]+/[-\w.]+$')
 
+#: default limits of a template package or a knowledge model bundle once unpacked
+MAX_UNPACKED_FILES = 10_000
+MAX_UNPACKED_SIZE = 200 * 1024 * 1024
+
 DEFAULT_LIST_FORMAT = '{template.coordinates:<50} {template.name:<30} [{template.uuid}]'
 DEFAULT_ENCODING = 'utf-8'
 DEFAULT_LANGUAGE = 'en'
