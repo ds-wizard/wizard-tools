@@ -34,7 +34,14 @@ __md = markdown.Markdown(output_format='plain')
 __md.stripTopLevelTags = False
 
 
+#: characters; the conversion of some texts takes time quadratic to their length
+#: (an application may set another value for the whole process)
+MAX_MARKDOWN_LENGTH: int = 20_000
+
+
 def strip_markdown(text):
+    if len(text) > MAX_MARKDOWN_LENGTH:
+        return text
     return __md.convert(text)
 
 
@@ -55,18 +62,16 @@ class DSWMarkdownProcessor(markdown.preprocessors.Preprocessor):
     def __init__(self, md):
         super().__init__(md)
 
-    def _find_fence_close(self, lines, start, fence):
-        # `fenced_code` closes on the exact same marker (same character and
-        # length), optionally followed by trailing spaces.
-        for index in range(start, len(lines)):
-            if lines[index].rstrip(' ') == fence:
-                return index
-        return None
+    @staticmethod
+    def _last_lines(lines):
+        # the last index of every line, without trailing spaces
+        return {line.rstrip(' '): index for index, line in enumerate(lines)}
 
     def run(self, lines):
         prev_li = False
         new_lines = []
         index = 0
+        last = self._last_lines(lines)
 
         while index < len(lines):
             line = lines[index]
@@ -79,8 +84,11 @@ class DSWMarkdownProcessor(markdown.preprocessors.Preprocessor):
             fence_match = self.FENCE_RE.match(line)
             if fence_match is not None:
                 fence = fence_match.group('fence')
-                close = self._find_fence_close(lines, index + 1, fence)
-                if close is not None:
+                # `fenced_code` closes on the exact same marker (same character and
+                # length), optionally followed by trailing spaces.
+                if last.get(fence, -1) > index:
+                    close = next(i for i in range(index + 1, len(lines))
+                                 if lines[i].rstrip(' ') == fence)
                     new_lines.extend(lines[index:close + 1])
                     prev_li = False
                     index = close + 1
@@ -114,9 +122,15 @@ def render_markdown(md_text: str, sanitize: bool = True):
     end users (e.g. project replies) that would otherwise be passed through
     verbatim. Use ``sanitize=False`` only for content fully controlled by the
     document template itself.
+
+    Sanitized text longer than ``MAX_MARKDOWN_LENGTH`` is not converted: it is
+    returned as plain text with its line breaks.
     """
     if md_text is None:
         return ''
+    if sanitize and len(md_text) > MAX_MARKDOWN_LENGTH:
+        lines = markupsafe.escape(md_text).splitlines()
+        return markupsafe.Markup('<p>%s</p>') % markupsafe.Markup('<br>\n').join(lines)
     html = markdown.markdown(
         text=md_text,
         extensions=[

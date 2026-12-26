@@ -63,7 +63,7 @@ class RequestsSettings:
 @dataclasses.dataclass
 class TemplateSettings:
     """Per-template settings; templates without them get no `secrets` global."""
-    secrets: dict[str, str] = dataclasses.field(default_factory=dict)
+    secrets: dict[str, str] = dataclasses.field(default_factory=dict, repr=False)
     requests: RequestsSettings = dataclasses.field(default_factory=RequestsSettings)
 
 

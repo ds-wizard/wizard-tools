@@ -4,16 +4,14 @@ import copy
 import datetime as dt
 import gettext
 import logging
-import math
 import pathlib
 import tempfile
-import time
 import typing
 import zipfile
 
 import dateutil.parser
 
-from dsw.command_queue import CommandQueue, CommandWorker
+from dsw.command_queue import CommandPostponedError, CommandQueue, CommandWorker
 from dsw.config.sentry import SentryReporter
 from dsw.database.database import Database
 from dsw.storage import S3Storage
@@ -45,10 +43,6 @@ class Mailer(CommandWorker):
         self.workdir = workdir
         #: compiled mail template locales; the templates directory may be read-only (Lambda)
         self.cache_dir = pathlib.Path(tempfile.gettempdir()) / 'dsw-mailer'
-        self.rate_limiter = RateLimiter(
-            window=cfg.mail.rate_limit_window,
-            count=cfg.mail.rate_limit_count,
-        )
 
         self._init_context(workdir=workdir)
         self._init_sentry()
@@ -148,7 +142,7 @@ class Mailer(CommandWorker):
         """One request per recipient in their language, or one in English for all."""
         if len(mc.recipients) == 0:
             raise RuntimeError('No recipients specified')
-        if mc.send_as_one or mc.mode == consts.REGISTRY_MODE:
+        if mc.send_as_one:
             return [mc.to_request(msg_id=mc.cmd_uuid, trigger=consts.TRIGGER,
                                   locale_uuid=None, recipients=mc.recipients)]
         locales = Context.get().app.db.get_enabled_mail_template_locales(
@@ -178,9 +172,12 @@ class Mailer(CommandWorker):
             LOG.debug('Loading mail config from DB: %s', mail_config_uuid)
             db_cfg = app_ctx.db.get_mail_config(
                 mail_config_uuid=mail_config_uuid,
+                tenant_uuid=command.tenant_uuid,
             )
             if db_cfg is None:
-                raise RuntimeError(f'Cannot find mail config: {mail_config_uuid}')
+                # e.g. mails sent by the backend outside of a request of the tenant
+                LOG.warning('Mail config %s is not an enabled one of tenant %s, '
+                            'using the default one', mail_config_uuid, command.tenant_uuid)
         mail_cfg = merge_mail_configs(
             cfg=self.cfg,
             db_cfg=db_cfg,
@@ -201,9 +198,39 @@ class Mailer(CommandWorker):
             raise RuntimeError(f'Cannot download custom mail templates for tenant {tenant_uuid}')
         # Extract the zip file
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+            files = zip_ref.infolist()
+            limits = self.cfg.limits
+            if len(files) > limits.max_template_files or \
+                    sum(file.file_size for file in files) > limits.max_template_size:
+                raise RuntimeError(f'Custom mail templates have over {limits.max_template_files} '
+                                   f'files or {limits.max_template_size} bytes')
             zip_ref.extractall(destination)
         # Remove the zip file after extraction
         zip_path.unlink()
+
+    def _check_rate_limit(self, mc: MailerCommand, cfg: MailConfig):
+        """Postpone the command if its tenant has reached the limit of mails.
+
+        The mails are counted from the commands done, so the limit holds also for
+        more workers and for a new process. A command is sent as a whole: stopped
+        halfway, it would send its first mails again.
+        """
+        window, count = cfg.rate_limit_window, cfg.rate_limit_count
+        if window <= 0 or count <= 0:
+            return
+        period = dt.timedelta(seconds=window)
+        done = Context.get().app.db.fetch_done_commands(
+            component=consts.CMD_COMPONENT,
+            tenant_uuid=mc.tenant_uuid,
+            since=mc.now - period,
+        )
+        sent = [command.updated_at for command in done
+                for _ in range(MailerCommand.load(command).mails)]
+        if len(sent) >= count:
+            raise CommandPostponedError(
+                until=sent[-count] + period,
+                reason=f'limit of {count} mails in {window} seconds',
+            )
 
     def work(self, command: PersistentCommand):
         # init Sentry info
@@ -211,8 +238,10 @@ class Mailer(CommandWorker):
         SentryReporter.set_tags(template='?')
         Context.get().update_trace_id(command.uuid)
         # prepare
-        requests = self._get_msg_requests(MailerCommand.load(command))
+        mc = MailerCommand.load(command)
         mail_cfg = self._get_mail_config(command)
+        self._check_rate_limit(mc, mail_cfg)
+        requests = self._get_msg_requests(mc)
         # send the messages
         for rq in requests:
             SentryReporter.set_tags(template=rq.template_name)
@@ -293,31 +322,6 @@ class Mailer(CommandWorker):
         LOG.info('Message sent successfully')
 
 
-class RateLimiter:
-
-    def __init__(self, window: int, count: int):
-        self.window = window
-        self.count = count
-        self.hits: list[float] = []
-
-    def hit(self):
-        if self.window == 0:
-            return
-        LOG.debug('Hit for checking rate limit')
-        now = dt.datetime.now(tz=dt.UTC).timestamp()
-        threshold = now - self.window
-        while len(self.hits) > 0 and self.hits[0] < threshold:
-            self.hits.pop()
-        self.hits.append(now)
-
-        if len(self.hits) >= self.count:
-            LOG.info('Reached rate limit')
-            sleep_time = math.ceil(self.window - now + self.hits[0])
-            if sleep_time > 1:
-                LOG.info('Will sleep now for %s seconds', sleep_time)
-                time.sleep(sleep_time)
-
-
 class MailerCommand:
 
     def __init__(self, *, recipients: list[MessageRecipient], mode: str,
@@ -330,8 +334,12 @@ class MailerCommand:
         self.tenant_uuid = tenant_uuid
         self.cmd_uuid = cmd_uuid
         #: one mail to all recipients in English, instead of one per recipient
-        self.send_as_one = send_as_one
+        self.send_as_one = send_as_one or mode == consts.REGISTRY_MODE
         self.now = dt.datetime.now(tz=dt.UTC)
+
+    @property
+    def mails(self) -> int:
+        return 1 if self.send_as_one else len(self.recipients)
 
     def to_request(self, msg_id: str, locale_uuid: str | None, trigger: str,
                    recipients: list[MessageRecipient]) -> MessageRequest:

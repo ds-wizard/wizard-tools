@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import configparser
 import dataclasses
+import io
 import os
 import pathlib
 
@@ -22,6 +23,14 @@ def _rectify_api_key(api_key: str | None) -> str:
     return api_key.strip()
 
 
+def write_private(path: pathlib.Path, content: bytes):
+    """Write a file that may have an API key, so that only the user can read it."""
+    with open(path, mode='wb',
+              opener=lambda name, flags: os.open(name, flags, mode=0o600)) as file:
+        path.chmod(0o600)  # an existing file keeps its mode
+        file.write(content)
+
+
 @dataclasses.dataclass
 class TDKWizardEnv:
     api_url: str
@@ -32,12 +41,21 @@ class TDKWizardEnv:
         self.api_key = _rectify_api_key(self.api_key)
 
 
+#: the only variables read from a .env file, which often comes with a template project
+DOT_ENV_NAMES = frozenset({'DSW_API_URL', 'DSW_API_KEY', 'DSW_WORKSPACE'})
+DOT_ENV_PREFIX = 'DOCUMENT_CONTEXT_'
+
+
 class TDKConfig:
     LOCAL_CONFIG = '_local'
     HOME_CONFIG = pathlib.Path.home() / '.dsw-tdk' / 'config.cfg'
 
     def __init__(self):
         self.shared_envs: dict[str, TDKWizardEnv] = {}
+        self.dot_env: dict[str, str] = {}
+        self.insecure = False
+        self.max_unpacked_files = consts.MAX_UNPACKED_FILES
+        self.max_unpacked_size = consts.MAX_UNPACKED_SIZE
         self.local_env = TDKWizardEnv(
             api_url='',
             api_key='',
@@ -46,20 +64,17 @@ class TDKConfig:
         self.default_env_name: str | None = None
 
     def load_dotenv(self, path: pathlib.Path):
-        if path.exists():
-            dotenv.load_dotenv(path)
-        api_url = os.getenv('DSW_API_URL', '')
-        api_key = os.getenv('DSW_API_KEY', '')
-
-        if not api_url or not api_key:
-            return
-
-        self.current_env_name = self.LOCAL_CONFIG
+        self.dot_env = {
+            name: value for name, value in dotenv.dotenv_values(path, interpolate=False).items()
+            if value and (name in DOT_ENV_NAMES or name.startswith(DOT_ENV_PREFIX))
+        }
         self.local_env = TDKWizardEnv(
-            api_url=api_url,
-            api_key=api_key,
+            api_url=self.dot_env.get('DSW_API_URL', ''),
+            api_key=self.dot_env.get('DSW_API_KEY', ''),
         )
         self.local_env.rectify()
+        if self.local_env.api_url:
+            self.current_env_name = self.LOCAL_CONFIG
 
     def load_home_config(self):
         config_path = self.HOME_CONFIG
@@ -132,8 +147,8 @@ class TDKConfig:
         output = self.HOME_CONFIG
         if output.exists() and not force:
             raise FileExistsError(f'File {output.as_posix()} already exists (not forced)')
-        if not output.parent.exists():
-            output.parent.mkdir(parents=True, exist_ok=True)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.parent.chmod(0o700)
 
         config = configparser.ConfigParser()
         config.add_section('default')
@@ -146,8 +161,9 @@ class TDKConfig:
             config.set(section_name, 'api_url', env.api_url)
             config.set(section_name, 'api_key', env.api_key)
 
-        with output.open(mode='w', encoding=consts.DEFAULT_ENCODING) as config_file:
-            config.write(config_file)
+        content = io.StringIO()
+        config.write(content)
+        write_private(output, content.getvalue().encode(consts.DEFAULT_ENCODING))
 
 
 CONFIG = TDKConfig()

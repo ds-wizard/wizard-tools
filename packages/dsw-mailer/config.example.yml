@@ -37,9 +37,9 @@ mail:
     secretAccessKey:
     region:
   rateLimit:
-    # time windows in seconds, 0=disabled rate limit
+    # time window in seconds, 0=disabled rate limit
     window: 300
-    # max number of messages within the window
+    # max number of messages of each tenant within the window, others are sent later
     count: 10
   dkim:
     # DKIM key selector
@@ -49,6 +49,16 @@ mail:
   # syncDefaultPot: keep the default mail POT (mail-templates/mail.pot in S3) current
   # at startup; turn it off for the Registry server (default: true)
   syncDefaultPot: true
+
+#experimental:
+#  jobTimeout: 300 # seconds, null for no limit
+
+#limits:
+#  maxMarkdownLength: 10000 # characters, longer text is not converted from Markdown
+#  maxTranslationLength: 10000 # characters, the original replaces a longer translation
+#  maxPartLength: 5000000 # characters of the HTML or plain part of a mail
+#  maxTemplateFiles: 10000 # custom mail templates of a tenant
+#  maxTemplateSize: 52428800 # bytes, custom mail templates of a tenant once unpacked
 
 # AWS Configuration used by server (fallback if not provided for mail)
 #aws:

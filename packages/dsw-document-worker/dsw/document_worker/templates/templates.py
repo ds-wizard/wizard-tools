@@ -22,6 +22,7 @@ from dsw.templating import (
     register_plugin_steps,
 )
 from dsw.templating import Template as TemplateEngine
+from dsw.templating.consts import PROJECT_FILES_DIR
 from dsw.templating.paths import inside
 from dsw.templating.settings import bundled_pandoc_filters
 
@@ -308,7 +309,7 @@ class Template:
             project_files=S3ProjectFiles(
                 tenant_uuid=self.tenant_uuid,
                 project_uuid=project_uuid,
-                cache_dir=self.template_dir / 'project-files',
+                cache_dir=self.template_dir / PROJECT_FILES_DIR,
             ),
         )
 

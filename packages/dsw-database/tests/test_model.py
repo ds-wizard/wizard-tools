@@ -6,11 +6,13 @@ import uuid
 from dsw.database.model import (
     DBDocument,
     DBDocumentTemplate,
+    DBInstanceConfigMail,
     DBLocale,
     DBMailTemplateLocale,
     DBProjectSimple,
     DBSubmission,
     DocumentTemplatePhase,
+    PersistentCommand,
 )
 
 
@@ -146,3 +148,16 @@ def test_locale_tables_share_the_shape():
     assert mail.updated_at == NOW
     assert (DBLocale.TABLE_NAME, DBMailTemplateLocale.TABLE_NAME) == \
         ('locale', 'mail_template_locale')
+
+
+def test_repr_leaves_contents_out():
+    command = PersistentCommand(
+        uuid='c', state='New', component='mailer', function='sendMail',
+        body={'parameters': 'content'}, last_error_message=None, attempts=0, max_attempts=3,
+        tenant_uuid=str(TENANT), created_by=None, created_at=NOW, updated_at=NOW,
+    )
+    assert 'content' not in repr(command)
+    assert "component='mailer'" in repr(command)
+    config = DBInstanceConfigMail(**dict.fromkeys(DBInstanceConfigMail.__annotations__, 'value'))
+    for name in ('smtp_password', 'aws_access_key_id', 'aws_secret_access_key'):
+        assert name not in repr(config)

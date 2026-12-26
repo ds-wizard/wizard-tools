@@ -7,9 +7,20 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `fetch_done_commands` with the commands of a tenant done after a given time
+
 ### Changed
 
 - Requires Python 3.15
+
+### Fixed
+
+- `repr` of `PersistentCommand` leaves out the body, and that of `DBInstanceConfigMail` passwords
+  and access keys
+- `get_mail_config` takes the tenant and returns only an enabled mail configuration that the tenant
+  has set
 
 
 ## [5.1.0]

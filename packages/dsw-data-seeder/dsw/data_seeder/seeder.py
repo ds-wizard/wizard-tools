@@ -376,6 +376,8 @@ class DataSeeder(CommandWorker):
     def work(self, command: PersistentCommand):
         Context.get().update_trace_id(command.uuid)
         tenant_uuid: str = command.body['tenantUuid']
+        if tenant_uuid != command.tenant_uuid:
+            raise ValueError('Tenant to seed is not the tenant of the command')
         SentryReporter.set_command(command, tenant_uuid=tenant_uuid)
         recipe_name: str | None = command.body.get('recipe')
         LOG.debug('Processing command: %s (tenant: %s, seed: %s)',
@@ -410,6 +412,7 @@ class DataSeeder(CommandWorker):
         )
 
     def seed(self, tenant_uuid: str, recipe_name: str, attempt: int = 0):
+        tenant_uuid = str(uuid.UUID(tenant_uuid))  # it becomes a part of SQL scripts
         LOG.info('Init seeding recipe "%s" to "%s"', recipe_name, tenant_uuid)
         self._prepare_recipe(recipe_name=recipe_name)
         if attempt == 0 and self.recipe.init_wait > 0.01:

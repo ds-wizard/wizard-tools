@@ -1,6 +1,9 @@
+import dataclasses
+
 from dsw.config.model import (
     MASKED_VALUE,
     AWSConfig,
+    ConfigModel,
     DatabaseConfig,
     GeneralConfig,
     S3Config,
@@ -66,3 +69,14 @@ def test_unset_secret_is_not_masked():
     result = str(cfg)
     assert MASKED_VALUE not in result
     assert '- access_key_id = None [NoneType]' in result
+
+
+def test_repr_leaves_secrets_out():
+    checked = 0
+    for cls in ConfigModel.__subclasses__():
+        secret_fields = cls._secret_fields  # noqa: SLF001
+        if cls.__module__ == ConfigModel.__module__ and secret_fields:
+            cfg = cls(**{field.name: f'value-{field.name}' for field in dataclasses.fields(cls)})
+            assert not any(f'value-{name}' in repr(cfg) for name in secret_fields)
+            checked += 1
+    assert checked == 5

@@ -28,6 +28,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - `render_markdown` renders pipe tables as HTML tables instead of paragraph text
+- Text over 20,000 characters is not converted from Markdown: `render_markdown` returns it as plain
+  text with its line breaks (unless `sanitize=False`) and `strip_markdown` as it is
+- `render_markdown` takes linear time to pair the fences of code blocks
 
 
 ## [5.1.0]

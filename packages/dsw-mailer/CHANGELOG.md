@@ -20,6 +20,32 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - The HTML part of the built-in templates escapes the text entered by users, such as names, project names and comments
+- Long texts do not hold up the queue: Markdown is removed only from the first 2,000 characters
+  of a text, and a text over 10,000 characters is not converted from Markdown
+- A job may take 5 minutes unless `experimental.jobTimeout` (`EXPERIMENTAL_JOB_TIMEOUT`) sets
+  another limit in seconds; an empty value turns the limit off
+- A mail template locale contributes only text: translations are escaped in the HTML part (tags
+  of the original text stay), and one with other placeholders than the original text, or with
+  over 10,000 characters, is replaced by the original
+- A mail with over 5,000,000 characters in a part is refused with an error
+- `repr` of the mail configuration leaves out access keys, and that of a message its texts and
+  attachments
+- Attachments and images of a mail are files of the folder with the mail templates; another one is
+  left out with a warning
+- Custom mail templates may have up to 10,000 files and 50 MiB when unpacked
+- The limits of Markdown, translations, parts of a mail and custom mail templates can be set in
+  `limits` (`LIMITS_*`), see `config.example.yml`
+- A mail configuration is used only when it is enabled and set for the tenant of the mail; other
+  mails are sent with the default one, with a warning in the log
+- The limit of mails, `mail.rateLimit` (`MAIL_RATE_LIMIT_WINDOW`, `MAIL_RATE_LIMIT_COUNT`) or the one
+  in the mail configuration of a tenant, takes effect. It has had none until now, so check the
+  values you have set (`config.example.yml` has 10 mails in 300 seconds); a window or a count of 0,
+  the default, means no limit
+  - Each tenant has the limit for itself. Mails over it are sent later, with the next check of the
+    queue (`database.queueTimeout`), and mails of other tenants do not wait for them
+  - A waiting mail does not lose an attempt; its command is in the error state with the time and the
+    reason in `last_error_message`
+  - A command with several recipients is sent as a whole, so it may exceed the limit
 
 ## [5.1.0]
 

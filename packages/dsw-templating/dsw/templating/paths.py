@@ -11,3 +11,12 @@ def inside(base: pathlib.Path, name: str) -> pathlib.Path:
     if not path.is_relative_to(root):
         raise ValueError(f'Path outside of the allowed directory: {name}')
     return path
+
+
+def resolved_inside(base: pathlib.Path, name: str | pathlib.Path) -> pathlib.Path:
+    """Like `inside`, for a directory with symbolic links: both paths are resolved first."""
+    root = base.resolve()
+    path = (root / name).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError(f'Path outside of the allowed directory: {name}')
+    return path

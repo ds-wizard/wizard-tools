@@ -52,13 +52,19 @@ class _DocumentsKeys(ConfigKeysContainer):
         default=5_000_000,
         cast=cast_optional_int,
     )
+    max_markdown_length = ConfigKey(
+        yaml_path=['documents', 'maxMarkdownLength'],
+        var_names=['DOCUMENTS_MAX_MARKDOWN_LENGTH'],
+        default=20_000,
+        cast=cast_int,
+    )
 
 
 class _ExperimentalKeys(ConfigKeysContainer):
     job_timeout = ConfigKey(
         yaml_path=['experimental', 'jobTimeout'],
         var_names=['EXPERIMENTAL_JOB_TIMEOUT'],
-        default=None,
+        default=300,
         cast=cast_optional_int,
     )
 
@@ -210,10 +216,13 @@ class DocWorkerConfigKeys(ConfigKeys):
 class DocumentsConfig(ConfigModel):
     naming_strategy: str
     max_size: int | None
+    max_markdown_length: int
 
-    def __init__(self, naming_strategy: str, max_size: int | None):
+    def __init__(self, naming_strategy: str, max_size: int | None,
+                 max_markdown_length: int = 20_000):
         self.naming_strategy = consts.DocumentNamingStrategy.get(naming_strategy)
         self.max_size = max_size
+        self.max_markdown_length = max_markdown_length
 
 
 @dataclasses.dataclass
@@ -280,7 +289,7 @@ class TemplateRequestsConfig:
 class TemplateConfig:
     ids: list[str]
     requests: TemplateRequestsConfig
-    secrets: dict[str, str]
+    secrets: dict[str, str] = dataclasses.field(repr=False)
     send_sentry: bool
 
     @staticmethod
@@ -352,6 +361,7 @@ class DocumentWorkerConfigParser(DSWConfigParser):
         return DocumentsConfig(
             naming_strategy=self.get(self.keys.documents.naming_strategy),
             max_size=self.get(self.keys.documents.max_size),
+            max_markdown_length=self.get(self.keys.documents.max_markdown_length),
         )
 
     @property

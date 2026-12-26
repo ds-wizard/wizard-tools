@@ -62,12 +62,12 @@ class SentryReporter:
                         breadcrumb_level=breadcrumb_level,
                     ),
                 ],
-                # The SDK's defaults send more, e.g. unfiltered passwords in stack frame variables
+                # The SDK's defaults send more, e.g. the values of variables in stack frames
                 data_collection={
                     'user_info': False,
                     'http_bodies': [],
                     'database_query_data': False,
-                    'stack_frame_variables': {'mode': 'denylist'},
+                    'stack_frame_variables': False,
                 },
             )
             sentry_sdk.set_tag('component', component)

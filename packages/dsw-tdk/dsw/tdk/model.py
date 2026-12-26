@@ -12,8 +12,10 @@ import pathspec
 from dsw.models.coordinate import join_legacy_id, parse_legacy_reference
 from dsw.models.document_template.metadata import upgrade_legacy_package_pattern
 from dsw.templating.consts import JINJA_FILE_EXTENSIONS
+from dsw.templating.paths import resolved_inside
 
 from . import consts
+from .config import write_private
 
 
 if typing.TYPE_CHECKING:
@@ -114,7 +116,9 @@ class Format:
 class TDKConfig:
 
     DEFAULT_README = 'README.md'
-    DEFAULT_FILES = ['*', '!.git/', '!.env']
+    #: without contexts and documents where the commands write them, they may have project data
+    DEFAULT_FILES = ['*', '!.git/', '!.env', '!/context.json', '!*.context.json',
+                     '!/contexts/*.json', '!/output/']
 
     def __init__(self, *, version: str | None = None, readme_file: str | None = None,
                  files: list[str] | None = None):
@@ -346,6 +350,15 @@ def _to_ordered_dict(tuples: list[tuple[str, typing.Any]]) -> collections.Ordere
     return collections.OrderedDict(tuples)
 
 
+def template_file_path(template_dir: pathlib.Path, name: str | pathlib.Path) -> pathlib.Path:
+    """Where to store a file of a template: within its folder, but not in its Git repository."""
+    path = resolved_inside(template_dir, name)
+    parts = path.relative_to(template_dir.resolve()).parts
+    if not parts or '.git' in (part.lower() for part in parts):
+        raise ValueError(f'File cannot be stored in the template folder: {name}')
+    return path
+
+
 class TemplateProject:
 
     TEMPLATE_FILE = 'template.json'
@@ -387,6 +400,7 @@ class TemplateProject:
         readme = self.safe_template.tdk_config.readme_file
         if readme is not None:
             try:
+                resolved_inside(self.template_dir, str(readme))
                 self.used_readme = self.template_dir / readme
                 readme_text = self.used_readme.read_text(encoding=consts.DEFAULT_ENCODING)
                 self.safe_template.readme = readme_text
@@ -398,7 +412,7 @@ class TemplateProject:
             if filepath.is_absolute():
                 filepath = filepath.relative_to(self.template_dir)
             template_file = TemplateFile(filename=filepath)
-            template_file.content = (self.template_dir / filepath).read_bytes()
+            template_file.content = resolved_inside(self.template_dir, filepath).read_bytes()
             self.safe_template.files[filepath.as_posix()] = template_file
             return template_file
         except Exception as e:
@@ -462,7 +476,10 @@ class TemplateProject:
             return
         try:
             filepath.parent.mkdir(parents=True, exist_ok=True)
-            filepath.write_bytes(contents)
+            if filepath.name == '.env':
+                write_private(filepath, contents)
+            else:
+                filepath.write_bytes(contents)
             self.logger.debug('Stored file %s', filepath.as_posix())
         except Exception as e:
             self.logger.error('Unable to write file %s: %s', filepath.as_posix(), e)
@@ -493,12 +510,14 @@ class TemplateProject:
     def store_files(self, force: bool):
         for template_file in self.safe_template.files.values():
             self._write_file(
-                filepath=self.template_dir / template_file.filename,
+                filepath=template_file_path(self.template_dir, template_file.filename),
                 contents=template_file.content,
                 force=force,
             )
 
     def store(self, force: bool):
+        for template_file in self.safe_template.files.values():
+            template_file_path(self.template_dir, template_file.filename)
         self.logger.debug('Ensuring directory %s', self.template_dir.as_posix())
         self.template_dir.mkdir(parents=True, exist_ok=True)
         self.logger.debug('Storing %s descriptor', self.TEMPLATE_FILE)

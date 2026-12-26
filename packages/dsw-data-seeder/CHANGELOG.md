@@ -12,6 +12,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Requires Python 3.15
 - Without `s3.username` and `s3.password` (`S3_USERNAME`, `S3_PASSWORD`), the worker uses the AWS credential chain instead of the former defaults `minio` and `minioPassword`; set them if you relied on those
 
+### Fixed
+
+- A job may take 5 minutes unless `seed.jobTimeout` (`SEED_JOB_TIMEOUT`) sets another limit in
+  seconds; an empty value turns the limit off
+- `repr` of the configuration leaves out `seed.variables`
+- The tenant to seed has to be a UUID and the tenant of the command
+
 
 ## [5.1.0]
 

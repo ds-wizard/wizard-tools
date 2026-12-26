@@ -32,7 +32,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `json`, `datetime`, `zoneinfo` and `rdflib` in Jinja offer only what `support/steps/jinja.md` lists, and `assets(...).path` is just a path
 - `requests` in Jinja no longer supports `stream`, nor `raw` and `connection` of a response
 - Files named in the `excel` and `enrich-docx` steps have to be in the template, and the `tmpdir` workbook option is ignored
+- `ProjectFileResolver` gets the name of a project file without folders
+- External tools given by a name are searched only in absolute folders of `PATH`
 - The `@context` of JSON-LD has to be embedded in the document, in Jinja and in the `rdflib-convert` step
+- `repr` of `TemplateSettings` leaves out `secrets`
+- Project files are in the template directory only while their document is rendered, in
+  `.project-files`, and are not templates that `include` or `import` can load
 
 
 ## [5.1.0]

@@ -4,7 +4,9 @@ The unit tests use a fake connection that records statements. The integration te
 PostgreSQL database and run only when ``DSW_TEST_DATABASE_URL`` is set, e.g.
 ``postgresql://postgres:postgres@localhost:5432/postgres``; they create only temporary tables.
 """
+import datetime
 import os
+import uuid
 
 import psycopg
 import psycopg.pq
@@ -180,3 +182,53 @@ def test_committing_query_leaves_a_usable_connection(database):
     with database.conn_query.new_cursor() as cursor:
         cursor.execute('SELECT 1;')
         assert cursor.fetchone()[0] == 1
+
+
+@integration
+def test_done_commands_of_a_tenant(database):
+    tenant, other = str(uuid.uuid4()), str(uuid.uuid4())
+    now = datetime.datetime.now(tz=datetime.UTC)
+    rows = [('mailer', 'Done', tenant, 100), ('mailer', 'Done', tenant, 200),
+            ('mailer', 'Done', tenant, 400), ('mailer', 'Error', tenant, 100),
+            ('mailer', 'Done', other, 100), ('data_seeder', 'Done', tenant, 100)]
+    with database.conn_query.new_cursor() as cursor:
+        cursor.execute(
+            'CREATE TEMP TABLE persistent_command (uuid uuid, state text, component text,'
+            ' function text, body text, last_error_message text, attempts int, max_attempts int,'
+            ' tenant_uuid uuid, created_by uuid, created_at timestamptz, updated_at timestamptz);',
+        )
+        for component, state, tenant_uuid, age in rows:
+            cursor.execute(
+                "INSERT INTO persistent_command VALUES"
+                " (gen_random_uuid(), %s, %s, 'f', '{}', NULL, 1, 3, %s, NULL, %s, %s);",
+                (f'{state}PersistentCommandState', component, tenant_uuid, now,
+                 now - datetime.timedelta(seconds=age)),
+            )
+    commands = database.fetch_done_commands('mailer', tenant,
+                                            since=now - datetime.timedelta(seconds=300))
+    assert [(now - command.updated_at).seconds for command in commands] == [200, 100]
+
+
+@integration
+def test_mail_config_of_a_tenant(database):
+    tenant, other = str(uuid.uuid4()), str(uuid.uuid4())
+    config = str(uuid.uuid4())
+    with database.conn_query.new_cursor() as cursor:
+        cursor.execute(
+            'CREATE TEMP TABLE instance_config_mail (uuid uuid, enabled bool, provider text,'
+            ' sender_name text, sender_email text, smtp_host text, smtp_port int,'
+            ' smtp_security text, smtp_username text, smtp_password text, aws_access_key_id text,'
+            ' aws_secret_access_key text, aws_region text, rate_limit_window int,'
+            ' rate_limit_count int, timeout int);'
+            'CREATE TEMP TABLE config_mail (tenant_uuid uuid, config_uuid uuid);',
+        )
+        cursor.execute("INSERT INTO instance_config_mail (uuid, enabled, provider) "
+                       "VALUES (%s, TRUE, 'smtp');", (config,))
+        cursor.execute('INSERT INTO config_mail VALUES (%s, %s), (%s, NULL);',
+                       (tenant, config, other))
+    assert database.get_mail_config(config, tenant).uuid == config
+    assert database.get_mail_config(config, other) is None
+    assert database.get_mail_config(str(uuid.uuid4()), tenant) is None
+    with database.conn_query.new_cursor() as cursor:
+        cursor.execute('UPDATE instance_config_mail SET enabled = FALSE;')
+    assert database.get_mail_config(config, tenant) is None

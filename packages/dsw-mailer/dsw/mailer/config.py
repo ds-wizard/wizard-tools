@@ -33,11 +33,57 @@ if typing.TYPE_CHECKING:
     from dsw.database.model import DBInstanceConfigMail
 
 
+@dataclasses.dataclass
+class LimitsConfig(ConfigModel):
+    #: characters; the conversion of some texts takes time quadratic to their length
+    max_markdown_length: int = 10_000
+    #: characters of a single translated text
+    max_translation_length: int = 10_000
+    #: characters of a single part of a mail
+    max_part_length: int = 5_000_000
+    #: custom mail templates of a tenant once unpacked (size in bytes)
+    max_template_files: int = 10_000
+    max_template_size: int = 50 * 1024 * 1024
+
+
+class _LimitsKeys(ConfigKeysContainer):
+    max_markdown_length = ConfigKey(
+        yaml_path=['limits', 'maxMarkdownLength'],
+        var_names=['LIMITS_MAX_MARKDOWN_LENGTH'],
+        default=LimitsConfig.max_markdown_length,
+        cast=cast_int,
+    )
+    max_translation_length = ConfigKey(
+        yaml_path=['limits', 'maxTranslationLength'],
+        var_names=['LIMITS_MAX_TRANSLATION_LENGTH'],
+        default=LimitsConfig.max_translation_length,
+        cast=cast_int,
+    )
+    max_part_length = ConfigKey(
+        yaml_path=['limits', 'maxPartLength'],
+        var_names=['LIMITS_MAX_PART_LENGTH'],
+        default=LimitsConfig.max_part_length,
+        cast=cast_int,
+    )
+    max_template_files = ConfigKey(
+        yaml_path=['limits', 'maxTemplateFiles'],
+        var_names=['LIMITS_MAX_TEMPLATE_FILES'],
+        default=LimitsConfig.max_template_files,
+        cast=cast_int,
+    )
+    max_template_size = ConfigKey(
+        yaml_path=['limits', 'maxTemplateSize'],
+        var_names=['LIMITS_MAX_TEMPLATE_SIZE'],
+        default=LimitsConfig.max_template_size,
+        cast=cast_int,
+    )
+
+
 class _ExperimentalKeys(ConfigKeysContainer):
     job_timeout = ConfigKey(
         yaml_path=['experimental', 'jobTimeout'],
         var_names=['EXPERIMENTAL_JOB_TIMEOUT'],
-        default=None,
+        default=300,
         cast=cast_optional_int,
     )
 
@@ -208,6 +254,7 @@ class MailerConfigKeys(ConfigKeys):
     mail_smtp = _MailSMTPKeys
     mail_amazon_ses = _MailAmazonSESKeys
     experimental = _ExperimentalKeys
+    limits = _LimitsKeys
 
 
 SMTP_SECURITY_ALIASES = frozendict({
@@ -302,8 +349,8 @@ class MailSMTPConfig:
 
 @dataclasses.dataclass
 class MailAmazonSESConfig:
-    access_key_id: str | None = None
-    secret_access_key: str | None = None
+    access_key_id: str | None = dataclasses.field(default=None, repr=False)
+    secret_access_key: str | None = dataclasses.field(default=None, repr=False)
     region: str | None = None
 
     def has_credentials(self) -> bool:
@@ -375,7 +422,7 @@ class MailerConfig:
     def __init__(self, *, db: DatabaseConfig, log: LoggingConfig,
                  mail: MailConfig, sentry: SentryConfig,
                  general: GeneralConfig, aws: AWSConfig,
-                 experimental: ExperimentalConfig,
+                 experimental: ExperimentalConfig, limits: LimitsConfig,
                  s3: S3Config, cloud: CloudConfig):
         self.db = db
         self.s3 = s3
@@ -386,6 +433,7 @@ class MailerConfig:
         self.general = general
         self.aws = aws
         self.experimental = experimental
+        self.limits = limits
 
         # Use AWS credentials for Amazon SES if not provided
         self.mail.update_aws(aws)
@@ -399,6 +447,7 @@ class MailerConfig:
                f'{self.sentry}' \
                f'{self.general}' \
                f'{self.experimental}' \
+               f'{self.limits}' \
                f'====================\n'
 
 
@@ -457,6 +506,17 @@ class MailerConfigParser(DSWConfigParser):
         )
 
     @property
+    def limits(self) -> LimitsConfig:
+        keys = self.keys.limits
+        return LimitsConfig(
+            max_markdown_length=self.get(keys.max_markdown_length),
+            max_translation_length=self.get(keys.max_translation_length),
+            max_part_length=self.get(keys.max_part_length),
+            max_template_files=self.get(keys.max_template_files),
+            max_template_size=self.get(keys.max_template_size),
+        )
+
+    @property
     def config(self) -> MailerConfig:
         cfg = MailerConfig(
             db=self.db,
@@ -468,6 +528,7 @@ class MailerConfigParser(DSWConfigParser):
             general=self.general,
             aws=self.aws,
             experimental=self.experimental,
+            limits=self.limits,
         )
         cfg.mail.load_dkim_privkey()
         return cfg

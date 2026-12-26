@@ -25,6 +25,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Steps of a template accept only the options, modules and files they document (see the changelog of `dsw-templating`); a template that uses any other fails with an error naming it
 - Names of template files have to be paths within the template
+- A job may take 5 minutes unless `experimental.jobTimeout` (`EXPERIMENTAL_JOB_TIMEOUT`) sets
+  another limit in seconds; an empty value turns the limit off
+- Text over 20,000 characters (`documents.maxMarkdownLength`, `DOCUMENTS_MAX_MARKDOWN_LENGTH`) is not
+  converted from Markdown, but kept as plain text
+- `repr` of the template configuration leaves out `secrets`
+- Files of a project are downloaded for each document and removed when it is finished
 
 
 ## [5.1.0]

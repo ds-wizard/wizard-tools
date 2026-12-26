@@ -112,7 +112,7 @@ def test_reset_command(captured):
     assert event['contexts']['trace']['trace_id'] != command.uuid.replace('-', '')
 
 
-def test_logs_are_breadcrumbs_and_secrets_are_masked(captured):
+def test_logs_are_breadcrumbs_and_variables_are_not_sent(captured):
     logging.getLogger('test').warning('before')
     try:
         password = 'swordfish'  # noqa: S105
@@ -122,8 +122,9 @@ def test_logs_are_breadcrumbs_and_secrets_are_masked(captured):
 
     event = captured[-1]
     assert [b['message'] for b in event['breadcrumbs']['values']] == ['before']
-    frame_vars = event['exception']['values'][0]['stacktrace']['frames'][-1]['vars']
-    assert 'swordfish' not in str(frame_vars['password'])
+    frames = event['exception']['values'][0]['stacktrace']['frames']
+    assert frames
+    assert not any(frame.get('vars') for frame in frames)
     assert sentry_sdk.get_client().options['data_collection']['user_info'] is False
     integration = sentry_sdk.get_client().get_integration('logging')
     assert integration._logs_handler is None

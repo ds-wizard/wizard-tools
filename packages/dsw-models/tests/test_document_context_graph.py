@@ -136,3 +136,22 @@ def test_context_queued_before_19_1_still_loads():
     context.resolve_links()
     assert all(q.prefill is None for q in context.km.entities.questions.values())
     assert all(r.provenance is None for r in context.questionnaire.replies.values())
+
+
+def test_long_markdown_is_plain_text():
+    rendering = pytest.importorskip('dsw.models.document_context.rendering')
+    text = '**a** <b>\n' + 'x' * rendering.MAX_MARKDOWN_LENGTH
+    assert str(rendering.render_markdown(text)).startswith('<p>**a** &lt;b&gt;<br>\nxx')
+    assert '<strong>a</strong>' in rendering.render_markdown(text, sanitize=False)
+    assert rendering.strip_markdown(text) == text
+    text = text[:rendering.MAX_MARKDOWN_LENGTH]
+    assert '<strong>a</strong>' in rendering.render_markdown(text)
+    assert not rendering.strip_markdown(text).startswith('**')
+
+
+def test_markdown_fences():
+    rendering = pytest.importorskip('dsw.models.document_context.rendering')
+    fence = '```'
+    html = str(rendering.render_markdown(f'{fence}\n- a\n{fence}  \n\n````\ntext\n- b\n{fence}\n'))
+    assert '<code>- a\n</code>' in html  # closed, copied as it is
+    assert '<li>b' in html  # not closed by a shorter fence, so an ordinary text

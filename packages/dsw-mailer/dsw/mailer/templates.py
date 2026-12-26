@@ -14,6 +14,7 @@ import markdown.preprocessors
 import markupsafe
 
 from . import consts
+from .locales import MailTranslations
 from .model import (
     MailAttachment,
     MailMessage,
@@ -33,6 +34,17 @@ if typing.TYPE_CHECKING:
 LOG = logging.getLogger(__name__)
 
 
+def _render_part(template: jinja2.Template, ctx: dict, max_length: int) -> str:
+    parts: list[str] = []
+    length = 0
+    for part in template.generate(ctx=ctx):
+        length += len(part)
+        if length > max_length:
+            raise RuntimeError(f'Mail is too long (over {max_length} characters)')
+        parts.append(part)
+    return ''.join(parts)
+
+
 class MailTemplate:
 
     def __init__(self, *, name: str, descriptor: TemplateDescriptor,
@@ -47,12 +59,13 @@ class MailTemplate:
         self.attachments: list[MailAttachment] = []
         self.html_images: list[MailAttachment] = []
 
-    def render(self, rq: MessageRequest, mail_name: str | None, mail_from: str) -> MailMessage:
+    def render(self, rq: MessageRequest, mail_name: str | None, mail_from: str,
+               max_length: int) -> MailMessage:
         ctx = rq.ctx
         msg = MailMessage()
         msg.recipients = [r.email for r in rq.recipients]
 
-        subject = self.subject_template.render(ctx=ctx)
+        subject = _render_part(self.subject_template, ctx, max_length)
 
         if self.descriptor.use_subject_prefix:
             subject_prefix = ctx.get('appTitle', None) or mail_name
@@ -71,9 +84,9 @@ class MailTemplate:
         msg.from_mail = mail_from
         msg.from_name = mail_name or self.descriptor.default_sender_name
         if self.html_template is not None:
-            msg.html_body = self.html_template.render(ctx=ctx)
+            msg.html_body = _render_part(self.html_template, ctx, max_length)
         if self.plain_template is not None:
-            msg.plain_body = self.plain_template.render(ctx=ctx)
+            msg.plain_body = _render_part(self.plain_template, ctx, max_length)
         msg.attachments = self.attachments
         msg.html_images = self.html_images
         return msg
@@ -97,27 +110,35 @@ class TemplateRegistry:
     def __init__(self, cfg: MailerConfig, workdir: pathlib.Path):
         self.cfg = cfg
         self.workdir = workdir
-        self.j2_env = jinja2.sandbox.SandboxedEnvironment(
-            loader=jinja2.FileSystemLoader(searchpath=workdir),
+        # translated texts are escaped only in HTML
+        self.j2_env = self._create_env()
+        self.j2_html_env = self._create_env()
+        self.templates: dict[str, MailTemplate] = {}
+        self._load_templates()
+
+    def _create_env(self) -> jinja2.Environment:
+        env = jinja2.sandbox.SandboxedEnvironment(
+            loader=jinja2.FileSystemLoader(searchpath=self.workdir),
             extensions=[
                 'jinja2.ext.do',
                 'jinja2.ext.i18n',
             ],
         )
-        self.templates: dict[str, MailTemplate] = {}
-        self._set_filters()
-        self._load_templates()
-
-    def _set_filters(self):
-        self.j2_env.filters.update({
+        env.filters.update({
             'datetime_format': datetime_format,
-            'markdown': render_markdown,
+            'markdown': self._render_markdown,
             'no_markdown': remove_markdown,
         })
+        return env
 
-    def _load_jinja2(self, file_path: pathlib.Path) -> jinja2.Template | None:
+    def _render_markdown(self, md_text: str):
+        # no parameter for the limit, custom templates could change it
+        return render_markdown(md_text, self.cfg.limits.max_markdown_length)
+
+    def _load_jinja2(self, file_path: pathlib.Path,
+                     env: jinja2.Environment) -> jinja2.Template | None:
         if file_path.exists() and file_path.is_file():
-            return self.j2_env.get_template(
+            return env.get_template(
                 name=str(file_path.relative_to(self.workdir).as_posix()),
             )
         return None
@@ -125,10 +146,13 @@ class TemplateRegistry:
     def _make_str_jinja2(self, str_template: str) -> jinja2.Template:
         return self.j2_env.from_string(str_template)
 
-    @staticmethod
-    def _load_attachment(template_path: pathlib.Path,
+    def _load_attachment(self, template_path: pathlib.Path,
                          part: TemplateDescriptorPart) -> MailAttachment | None:
-        file_path = template_path / part.file
+        file_path = (template_path / part.file).resolve()
+        if not file_path.is_relative_to(self.workdir.resolve()):
+            LOG.warning('Attachment "%s" is not in the folder of templates, leaving it out',
+                        part.file)
+            return None
         if file_path.exists() and file_path.is_file():
             binary_data = file_path.read_bytes()
             return MailAttachment(
@@ -161,9 +185,9 @@ class TemplateRegistry:
         html_images = []
         for part in descriptor.parts:
             if part.type == 'html':
-                html_template = self._load_jinja2(path / part.file)
+                html_template = self._load_jinja2(path / part.file, self.j2_html_env)
             elif part.type == 'plain':
-                plain_template = self._load_jinja2(path / part.file)
+                plain_template = self._load_jinja2(path / part.file, self.j2_env)
             elif part.type == 'attachment':
                 attachments.append(self._load_attachment(path, part))
             elif part.type == 'html_image':
@@ -196,15 +220,12 @@ class TemplateRegistry:
                      descriptor.id, path.as_posix())
             self.templates[descriptor.id] = template
 
-    def _uninstall_translations(self):
-        fn = getattr(self.j2_env, 'uninstall_gettext_translations', None)
-        if callable(fn):
-            fn('default')
-
     def _install_translations(self, translations: gettext.NullTranslations):
-        fn = getattr(self.j2_env, 'install_gettext_translations', None)
-        if callable(fn):
-            fn(translations)
+        for env, html in ((self.j2_env, False), (self.j2_html_env, True)):
+            fn = getattr(env, 'install_gettext_translations', None)
+            if callable(fn):
+                fn(MailTranslations(translations, html=html,
+                                    max_length=self.cfg.limits.max_translation_length))
 
     def has_template_for(self, rq: MessageRequest) -> bool:
         return rq.template_name in self.templates
@@ -212,12 +233,12 @@ class TemplateRegistry:
     def render(self, rq: MessageRequest, cfg: MailConfig,
                translations: gettext.NullTranslations) -> MailMessage:
         used_cfg = cfg or self.cfg.mail
-        self._uninstall_translations()
         self._install_translations(translations)
         return self.templates[rq.template_name].render(
             rq=rq,
             mail_name=used_cfg.name,
             mail_from=used_cfg.email,
+            max_length=self.cfg.limits.max_part_length,
         )
 
 
@@ -268,9 +289,16 @@ class DSWMarkdownProcessor(markdown.preprocessors.Preprocessor):
         return new_lines
 
 
-def render_markdown(md_text: str):
+#: mails show only the beginning of a text without Markdown, e.g. 140 characters of a comment
+MAX_EXCERPT_LENGTH = 2_000
+
+
+def render_markdown(md_text: str, max_length: int):
     if md_text is None:
         return ''
+    if len(md_text) > max_length:
+        lines = markupsafe.escape(md_text).splitlines()
+        return markupsafe.Markup('<p>%s</p>') % markupsafe.Markup('<br>\n').join(lines)
     return markupsafe.Markup(markdown.markdown(
         text=md_text,
         extensions=[
@@ -283,7 +311,7 @@ def remove_markdown(md_text: str):
     if md_text is None:
         return ''
     return re.sub(r'<[^>]*>', '', markdown.markdown(
-        text=md_text,
+        text=md_text[:MAX_EXCERPT_LENGTH],
         extensions=[
             DSWMarkdownExt(),
         ],

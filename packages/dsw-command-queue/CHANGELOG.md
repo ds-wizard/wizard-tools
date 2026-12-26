@@ -7,9 +7,20 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A worker may raise `CommandPostponedError` to get a command again at a later time; it does not
+  count as an attempt
+
 ### Changed
 
 - Requires Python 3.15
+
+### Fixed
+
+- A command with a body that is not valid JSON is marked as failed and the queue goes on
+- A failed command is stored also in a database without the `lambda_invoked` column of
+  `persistent_command`
 
 
 ## [5.1.0]

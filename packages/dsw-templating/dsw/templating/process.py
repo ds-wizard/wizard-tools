@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import contextlib
 import os
+import pathlib
+import shutil
 import signal
 import subprocess
 import sys
@@ -26,6 +28,19 @@ class ProcessError(Exception):
         super().__init__(message)
 
 
+def find_tool(name: str, env: dict[str, str] | None = None) -> str:
+    """Full path of a tool given by its name, searched only in absolute folders of PATH.
+
+    The search of the system may start in the current folder, which can be a template project.
+    """
+    if pathlib.Path(name).name != name:
+        return name
+    for folder in map(pathlib.Path, os.get_exec_path(env)):
+        if folder.is_absolute() and (path := shutil.which(str(folder / name))):
+            return path
+    raise FileNotFoundError(name)
+
+
 def run_process(args: list[str], *, workdir: str, input_data: bytes,
                 timeout: float | None = None, max_output: int | None = None,
                 env: dict[str, str] | None = None) -> bytes:
@@ -35,7 +50,7 @@ def run_process(args: list[str], *, workdir: str, input_data: bytes,
     `max_output` bytes (stdout or stderr) stops also whatever it started.
     """
     try:
-        proc = subprocess.Popen(args, cwd=workdir, env=env,
+        proc = subprocess.Popen([find_tool(args[0], env), *args[1:]], cwd=workdir, env=env,
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, start_new_session=True)
     except FileNotFoundError as e:

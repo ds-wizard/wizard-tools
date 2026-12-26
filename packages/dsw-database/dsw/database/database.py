@@ -79,7 +79,15 @@ class Database:
     CHECK_TABLE_EXISTS = ('SELECT EXISTS(SELECT * FROM information_schema.tables'
                           '                       WHERE table_name = %(table_name)s)')
     SELECT_MAIL_CONFIG = ('SELECT * FROM instance_config_mail '
-                          'WHERE uuid = %(mail_config_uuid)s;')
+                          'WHERE uuid = %(mail_config_uuid)s AND enabled '
+                          'AND uuid IN (SELECT config_uuid FROM config_mail '
+                          '             WHERE tenant_uuid = %(tenant_uuid)s);')
+    SELECT_DONE_COMMANDS = ('SELECT * FROM persistent_command '
+                            'WHERE component = %(component)s '
+                            '  AND tenant_uuid = %(tenant_uuid)s '
+                            "  AND state = 'DonePersistentCommandState' "
+                            '  AND updated_at > %(since)s '
+                            'ORDER BY updated_at;')
     UPDATE_COMPONENT_INFO = ('INSERT INTO component '
                              '(name, version, built_at, created_at, updated_at) '
                              'VALUES (%(name)s, %(version)s, %(built_at)s, '
@@ -440,20 +448,41 @@ class Database:
         after=tenacity.after_log(LOG, logging.DEBUG),
     )
     @_in_savepoint
-    def get_mail_config(self, mail_config_uuid: str) -> model.DBInstanceConfigMail | None:
-        # Note: mail configs are instance-wide and may be shared across tenants,
-        #       so there is intentionally no tenant_uuid predicate here.
+    def get_mail_config(self, mail_config_uuid: str,
+                        tenant_uuid: str) -> model.DBInstanceConfigMail | None:
+        """The mail config if it is enabled and the tenant has it set.
+
+        Mail configs are instance-wide, more tenants may have the same one.
+        """
         with self.conn_query.new_cursor(use_dict=True) as cursor:
             if not self._check_table_exists(table_name='instance_config_mail'):
                 return None
             cursor.execute(
                 query=self.SELECT_MAIL_CONFIG,
-                params={'mail_config_uuid': mail_config_uuid},
+                params={'mail_config_uuid': mail_config_uuid, 'tenant_uuid': tenant_uuid},
             )
             result = cursor.fetchone()
             if result is None:
                 return None
             return model.DBInstanceConfigMail.from_dict_row(data=result)
+
+    @tenacity.retry(
+        reraise=True,
+        wait=tenacity.wait_exponential(multiplier=RETRY_QUERY_MULTIPLIER),
+        stop=tenacity.stop_after_attempt(RETRY_QUERY_TRIES),
+        before=tenacity.before_log(LOG, logging.DEBUG),
+        after=tenacity.after_log(LOG, logging.DEBUG),
+    )
+    @_in_savepoint
+    def fetch_done_commands(self, component: str, tenant_uuid: str,
+                            since: dt.datetime) -> list[model.PersistentCommand]:
+        """Commands of a tenant done after the time, the oldest first."""
+        with self.conn_query.new_cursor(use_dict=True) as cursor:
+            cursor.execute(
+                query=self.SELECT_DONE_COMMANDS,
+                params={'component': component, 'tenant_uuid': tenant_uuid, 'since': since},
+            )
+            return [model.PersistentCommand.from_dict_row(x) for x in cursor.fetchall()]
 
     @tenacity.retry(
         reraise=True,

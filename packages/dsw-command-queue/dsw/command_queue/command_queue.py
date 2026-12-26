@@ -72,6 +72,7 @@ class ProcessResult(enum.Enum):
     DONE = 'done'
     FAILED = 'failed'
     SKIPPED = 'skipped'  # taken by someone else, nothing was processed
+    POSTPONED = 'postponed'  # put off by the worker, nothing was processed
 
 
 class CommandJobError(Exception):
@@ -117,6 +118,15 @@ class CommandJobTimeoutError(Exception):
     def __init__(self, timeout: float):
         self.timeout = timeout
         super().__init__(f'Job exceeded the time limit ({timeout} seconds)')
+
+
+class CommandPostponedError(Exception):
+    """Raised by a worker before it does anything, to get the command again later."""
+
+    def __init__(self, until: dt.datetime, reason: str):
+        self.until = until
+        self.reason = reason
+        super().__init__(f'Postponed until {until.isoformat(timespec="seconds")}: {reason}')
 
 
 class FatalCommandQueueError(Exception):
@@ -276,9 +286,16 @@ class CommandQueue:
                  count)
 
     def fetch_and_process(self) -> bool:
-        command = self._fetch_command()
-        if command is None:
+        row = self._fetch_row()
+        if row is None:
             return False
+        self.queries.has_lambda_invoked = 'lambda_invoked' in row
+        try:
+            command = PersistentCommand.from_dict_row(row)
+        except Exception as e:
+            self._fail_unreadable(row, e)
+            time.sleep(FAILED_COMMAND_DELAY)
+            return True
 
         LOG.info('Retrieved persistent command %s for processing', command.uuid)
         LOG.info('Previous state: %s', command.state)
@@ -290,7 +307,19 @@ class CommandQueue:
         LOG.info('Notification processing finished')
         return True
 
-    def _fetch_command(self) -> PersistentCommand | None:
+    def _fail_unreadable(self, row: dict, e: Exception):
+        # It would not get better, so it is not tried again
+        msg = f'Cannot read the command [{type(e).__name__}]: {str(e)}'
+        LOG.warning('%s (%s)', msg, row['uuid'])
+        self.worker.process_exception(e)
+        self._store_result(
+            query=self.queries.query_command_error_stop(),
+            message=msg,
+            attempts=row['attempts'] + 1,
+            uuid=row['uuid'],
+        )
+
+    def _fetch_row(self) -> dict | None:
         # SELECT ... FOR UPDATE starts a transaction that must be ended on every
         # exit path, otherwise the connection stays idle in transaction forever
         try:
@@ -310,7 +339,7 @@ class CommandQueue:
             LOG.info('There is no persistent command to process')
             self._rollback()
             return None
-        return PersistentCommand.from_dict_row(result)
+        return result
 
     def _process(self, command: PersistentCommand) -> ProcessResult:
         attempt_number = command.attempts + 1
@@ -327,6 +356,9 @@ class CommandQueue:
             )
             self._commit()
             return ProcessResult.DONE
+        except CommandPostponedError as e:
+            self._postpone(command, e)
+            return ProcessResult.POSTPONED
         except CommandJobTimeoutError as e:
             msg = f'Processing exceeded time limit ({self.work_timeout} seconds)'
             LOG.error(msg)
@@ -384,6 +416,20 @@ class CommandQueue:
                 uuid=command.uuid,
             )
         return ProcessResult.FAILED
+
+    def _postpone(self, command: PersistentCommand, e: CommandPostponedError):
+        # The attempt is given back. The command waits as a failed one: only for
+        # those the backend, which invokes the worker again, respects the pause
+        # after updated_at. That is set so that the pause ends at the given time.
+        LOG.info('%s (%s)', str(e), command.uuid)
+        self._rollback_work()
+        self._store_result(
+            query=self.queries.query_command_error(),
+            message=str(e),
+            attempts=command.attempts,
+            uuid=command.uuid,
+            updated_at=e.until - dt.timedelta(minutes=2 ** command.attempts - 1),
+        )
 
     def _abandon_connection(self):
         # Replace the connection that the timed-out job may still be using: any
@@ -447,12 +493,13 @@ class CommandQueue:
         if thread.exception is not None:
             raise thread.exception
 
-    def _store_result(self, *, query: str, message: str, attempts: int, uuid: str):
+    def _store_result(self, *, query: str, message: str, attempts: int, uuid: str,
+                      updated_at: dt.datetime | None = None):
         self.db.execute_query(
             query=query,
             attempts=attempts,
             error_message=message,
-            updated_at=dt.datetime.now(tz=dt.UTC),
+            updated_at=updated_at or dt.datetime.now(tz=dt.UTC),
             uuid=uuid,
         )
         self._commit()
