@@ -50,6 +50,12 @@ def handle_client_errors(func):
                 reason='Invalid URL',
                 message=f'Provided API URL seems invalid: {e.url}',
             ) from e
+        except aiohttp.client_exceptions.ClientSSLError as e:
+            raise WizardCommunicationError(
+                reason='Secure connection failed',
+                message=f'{e}\n> For a certificate of your own authority, set SSL_CERT_FILE to '
+                        f'its file, or use --insecure to skip the check',
+            ) from e
         except aiohttp.client_exceptions.ClientConnectorError as e:
             raise WizardCommunicationError(
                 reason='Server unreachable',
@@ -84,20 +90,21 @@ class WizardAPIClient:
                         f'{r.reason} (expecting {expected_status})',
             )
 
-    def __init__(self, api_url: str, api_key: str, session=None):
+    def __init__(self, api_url: str, api_key: str, session=None, insecure: bool = False):
         """
         Exception representing communication error with DSW.
 
         Args:
             api_url (str): URL of DSW API for HTTP communication.
             session (aiohttp.ClientSession): Optional custom session for HTTP communication.
+            insecure (bool): Do not check the certificate of the server.
         """
         self.api_url = api_url.rstrip('/')
         # Wizard 5.0 serves the API under /api of the client's origin
         self.client_url = self.api_url.removesuffix('/api')
         self.token = api_key
         self.session = session or aiohttp.ClientSession(
-            connector=aiohttp.TCPConnector(ssl=False),
+            connector=aiohttp.TCPConnector(ssl=not insecure),
         )
 
     @property
@@ -224,8 +231,7 @@ class WizardAPIClient:
     @handle_client_errors
     async def get_template_bundle(self, remote_uuid: str) -> bytes:
         remote_file_descriptor = await self._get_json(
-            endpoint=f'/document-templates/{remote_uuid}/bundle'
-                     f'?Authorization=Bearer%20{self.token}',
+            endpoint=f'/document-templates/{remote_uuid}/bundle',
         )
         s3_url = remote_file_descriptor['url']
         async with self.session.get(url=s3_url) as r:
@@ -379,12 +385,11 @@ class WizardAPIClient:
 
     @handle_client_errors
     async def put_template_draft_file_content(self, remote_uuid: str, file: TemplateFile):
-        self.session.headers.update(self._headers())
         async with self.session.put(
                 f'{self.api_url}/document-template-drafts/{remote_uuid}'
                 f'/files/{file.remote_id}/content',
                 data=file.content,
-                headers={'Content-Type': 'text/plain;charset=UTF-8'},
+                headers=self._headers(extra={'Content-Type': 'text/plain;charset=UTF-8'}),
         ) as r:
             self._check_status(r, expected_status=200)
             body = await r.json()

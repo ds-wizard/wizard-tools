@@ -201,6 +201,12 @@ class Mailer(CommandWorker):
             raise RuntimeError(f'Cannot download custom mail templates for tenant {tenant_uuid}')
         # Extract the zip file
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+            files = zip_ref.infolist()
+            limits = self.cfg.limits
+            if len(files) > limits.max_template_files or \
+                    sum(file.file_size for file in files) > limits.max_template_size:
+                raise RuntimeError(f'Custom mail templates have over {limits.max_template_files} '
+                                   f'files or {limits.max_template_size} bytes')
             zip_ref.extractall(destination)
         # Remove the zip file after extraction
         zip_path.unlink()

@@ -204,6 +204,21 @@ def test_batch_all_formats_into_default_directory(fixtures_path: pathlib.Path,
     assert result.exit_code == (1 if any(e['status'] == 'error' for e in summary) else 0)
 
 
+def test_batch_keeps_an_existing_summary(fixtures_path: pathlib.Path, tmp_path: pathlib.Path):
+    contexts = batch_input(fixtures_path, tmp_path)
+    (contexts / 'b-broken.json').unlink()
+    (tmp_path / 'notes.txt').write_text('mine', encoding='utf-8')
+    out = tmp_path / 'out'
+    out.mkdir()
+    (out / 'summary.json').symlink_to(tmp_path / 'notes.txt')
+    args = ['-c', str(contexts), '-F', 'JSON Data', '-o', str(out)]
+    result = render(fixtures_path, *args)
+    assert result.exit_code == 1
+    assert 'summary.json already exists' in result.output
+    assert (tmp_path / 'notes.txt').read_text(encoding='utf-8') == 'mine'
+    assert [p.name for p in out.iterdir()] == ['summary.json']
+
+
 def test_batch_one_format_has_no_format_part(fixtures_path: pathlib.Path,
                                              tmp_path: pathlib.Path):
     contexts = batch_input(fixtures_path, tmp_path)

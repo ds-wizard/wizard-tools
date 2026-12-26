@@ -1,11 +1,16 @@
-# cspell:ignore Servus
+# cspell:ignore Servus Projekte hier
 import datetime
 import gettext
 import pathlib
 
 import pytest
 
-from dsw.mailer.locales import LocaleLoader, match_code, resolve_mail_locale
+from dsw.mailer.locales import (
+    LocaleLoader,
+    MailTranslations,
+    match_code,
+    resolve_mail_locale,
+)
 
 from conftest import TENANT, mail_locale, po_bytes
 
@@ -77,3 +82,35 @@ def test_missing_po(fake_s3, tmp_path: pathlib.Path):
     loader = LocaleLoader(s3=fake_s3, cache_dir=tmp_path, tenant_uuid=TENANT)
     with pytest.raises(RuntimeError, match='Cannot download mail.po'):
         loader.load(mail_locale('de'))
+
+
+class Fixed(gettext.NullTranslations):
+    """Translates every text to the same one."""
+
+    def __init__(self, text: str):
+        super().__init__()
+        self.text = text
+
+    def gettext(self, message):
+        return self.text
+
+    def ngettext(self, msgid1, msgid2, n):
+        return self.text
+
+
+def test_plural_translations():
+    translations = MailTranslations(Fixed('%(count)s Projekte'), max_length=10_000)
+    assert translations.ngettext('one project', '%(count)s projects', 2) == '%(count)s Projekte'
+    translations = MailTranslations(Fixed('%(other)s'), max_length=10_000)
+    assert translations.ngettext('one project', '%(count)s projects', 1) == 'one project'
+    assert translations.ngettext('one project', '%(count)s projects', 2) == '%(count)s projects'
+
+
+@pytest.mark.parametrize(('original', 'translated', 'expected'), [
+    ('Dear', 'a < b "c" &amp; d', 'a &lt; b &#34;c&#34; &amp; d'),
+    ('See <b>this</b>', '<b>Das</b> <i>hier</i>', '<b>Das</b> &lt;i&gt;hier&lt;/i&gt;'),
+    ("It's <b>", "It's <b>", "It's <b>"),
+])
+def test_translations_in_html(original, translated, expected):
+    assert MailTranslations(Fixed(translated), max_length=10_000, html=True).gettext(original) == expected
+    assert MailTranslations(Fixed(translated), max_length=10_000).gettext(original) == translated

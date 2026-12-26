@@ -1,4 +1,7 @@
 """A failed command is handed back to the backend only when it will be tried again."""
+import contextlib
+import types
+
 import pytest
 
 from dsw.command_queue.command_queue import (
@@ -72,7 +75,7 @@ ERRORS = [
 @pytest.mark.parametrize('error', ERRORS, ids=lambda e: type(e).__name__)
 def test_failure_with_attempts_left_clears_lambda_invoked(monkeypatch, error):
     queries, _ = process(monkeypatch, error, attempts=0)
-    assert queries == [CommandQueries.query_command_error()]
+    assert queries == [CommandQueries('mailer').query_command_error()]
     assert 'lambda_invoked = FALSE' in queries[0]
 
 
@@ -94,3 +97,25 @@ def test_success_keeps_lambda_invoked(monkeypatch):
     assert result is ProcessResult.DONE
     assert queries == [CommandQueries.query_command_done()]
     assert 'lambda_invoked' not in queries[0]
+
+
+@pytest.mark.parametrize('column', [{'lambda_invoked': True}, {}], ids=['column', 'no column'])
+def test_failure_is_stored_without_lambda_invoked_column(monkeypatch, column):
+    row = dict(vars(make_command(attempts=0)), body='{}', **column)
+    cursor = types.SimpleNamespace(execute=lambda **_: None, fetchone=lambda: row)
+    queue = CommandQueue.__new__(CommandQueue)
+    queue.worker = FailingWorker(ValueError('boom'))
+    queue.db = FakeDatabase()
+    queue.db.conn_query = types.SimpleNamespace(
+        new_cursor=lambda use_dict: contextlib.nullcontext(cursor))
+    queue.component = 'mailer'
+    queue.queries = CommandQueries(channel='mailer')
+    queue.work_timeout = 10
+    monkeypatch.setattr('dsw.command_queue.command_queue.FAILED_COMMAND_DELAY', 0)
+    monkeypatch.setattr(queue, '_start_command', lambda **_: True)
+    monkeypatch.setattr(queue, '_commit', lambda: None)
+    monkeypatch.setattr(queue, '_rollback_work', lambda: None)
+    queue.fetch_and_process()
+    [query] = queue.db.queries
+    assert "state = 'ErrorPersistentCommandState'" in query
+    assert ('lambda_invoked = FALSE' in query) is bool(column)

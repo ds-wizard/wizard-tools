@@ -27,6 +27,7 @@ from dsw.templating import (
     register_plugin_steps,
 )
 from dsw.templating import Template as TemplateEngine
+from dsw.templating.paths import resolved_inside
 from dsw.templating.settings import bundled_pandoc_filters
 
 from .model import TemplateFileType
@@ -54,9 +55,11 @@ class DirectoryProjectFiles:
 
     def resolve(self, file_uuid: str, name: str,
                 content_type: str) -> pathlib.Path | None:
-        for candidate in (self.root / file_uuid, self.root / name):
-            if candidate.is_file():
-                return candidate
+        for candidate in (file_uuid, name):
+            with contextlib.suppress(ValueError):  # not in the directory
+                path = resolved_inside(self.root, candidate)
+                if path.is_file():
+                    return path
         return None
 
 

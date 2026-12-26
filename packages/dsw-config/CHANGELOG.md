@@ -7,6 +7,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.1.4]
+
+### Fixed
+
+- Reported events contain no values of variables in stack frames
+- `repr` of the configuration leaves out passwords and other secrets, as `str` masks them
+
 ## [5.1.3]
 
 Released for version consistency with other Wizard tools.
@@ -450,7 +457,7 @@ Released for version consistency with other DSW tools.
 - Initiated this library from *dsw-data-seeder*, *dsw-document-worker*, and *dsw-mailer*
 
 
-[Unreleased]: /../../compare/v5.1.3...main
+[Unreleased]: /../../compare/v5.1.4...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -549,3 +556,4 @@ Released for version consistency with other DSW tools.
 [5.1.1]: /../../tree/v5.1.1
 [5.1.2]: /../../tree/v5.1.2
 [5.1.3]: /../../tree/v5.1.3
+[5.1.4]: /../../tree/v5.1.4

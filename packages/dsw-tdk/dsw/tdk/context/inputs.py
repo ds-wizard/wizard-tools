@@ -11,6 +11,7 @@ from dsw.models.knowledge_model.package import KnowledgeModelBundle
 from dsw.models.strictness import load
 from dsw.models.versions import KM_METAMODEL_VERSION
 
+from ..config import CONFIG
 from .generate import KnowledgeModelInput, input_from_bundle
 from .sample_km import SAMPLE_KM_PATH
 
@@ -29,8 +30,12 @@ def parse_bundle(data: typing.Any) -> KnowledgeModelBundle:
 def read_bundle_file(path: pathlib.Path) -> KnowledgeModelBundle:
     """A `.km` file: plain JSON, gzipped when the name ends with `.gz`."""
     if path.suffix == '.gz':
-        with gzip.open(path, 'rt', encoding='utf-8') as file:
-            return parse_bundle(json.load(file))
+        with gzip.open(path) as file:
+            data = file.read(CONFIG.max_unpacked_size + 1)
+        if len(data) > CONFIG.max_unpacked_size:
+            raise ValueError(f'Bundle has more than {CONFIG.max_unpacked_size} bytes '
+                             f'(see --max-unpacked-size)')
+        return parse_bundle(json.loads(data))
     return parse_bundle(json.loads(path.read_text(encoding='utf-8')))
 
 

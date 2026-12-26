@@ -310,6 +310,7 @@ class CommandQueue:
             LOG.info('There is no persistent command to process')
             self._rollback()
             return None
+        self.queries.has_lambda_invoked = 'lambda_invoked' in result
         return PersistentCommand.from_dict_row(result)
 
     def _process(self, command: PersistentCommand) -> ProcessResult:

@@ -30,6 +30,6 @@ extraS3s:
     bucket: engine-wizard
 
 seed:
-  jobTimeout: 300000
+  jobTimeout: 300 # seconds, null for no limit
   variables:
     someVariable: someValue

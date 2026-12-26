@@ -7,6 +7,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.1.4]
+
+### Fixed
+
+- Text over 20,000 characters is not converted from Markdown: `render_markdown` returns it as plain
+  text with its line breaks (unless `sanitize=False`) and `strip_markdown` as it is
+- `render_markdown` takes linear time to pair the fences of code blocks
+
 ## [5.1.3]
 
 Released for version consistency with other Wizard tools.
@@ -414,7 +422,7 @@ Released for version consistency with other DSW tools.
 - Initial version of `dsw-models` package
 
 
-[Unreleased]: /../../compare/v5.1.3...main
+[Unreleased]: /../../compare/v5.1.4...main
 [3.20.0]: /../../tree/v3.20.0
 [3.20.1]: /../../tree/v3.20.1
 [3.20.2]: /../../tree/v3.20.2
@@ -501,3 +509,4 @@ Released for version consistency with other DSW tools.
 [5.1.1]: /../../tree/v5.1.1
 [5.1.2]: /../../tree/v5.1.2
 [5.1.3]: /../../tree/v5.1.3
+[5.1.4]: /../../tree/v5.1.4

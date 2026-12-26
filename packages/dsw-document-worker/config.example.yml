@@ -51,10 +51,14 @@ templates:
 #  environment: Test
 #  clientUrl: http://localhost:3001
 
+#experimental:
+#  jobTimeout: 300 # seconds, null for no limit
+
 #documents:
 #  naming:
 #    strategy: sanitize # uuid|slugify|sanitize
 #  maxSize: 5000000 # bytes per generated document, null for no limit
+#  maxMarkdownLength: 20000 # characters, longer text is not converted from Markdown
 
 #externals:
 #  pandoc:

@@ -7,6 +7,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.1.4]
+
+### Fixed
+
+- A job may take 5 minutes unless `seed.jobTimeout` (`SEED_JOB_TIMEOUT`) sets another limit in
+  seconds; an empty value turns the limit off
+- `repr` of the configuration leaves out `seed.variables`
+
 ## [5.1.3]
 
 Released for version consistency with other Wizard tools.
@@ -497,7 +505,7 @@ Released for version consistency with other DSW tools.
 - Initiated DSW Data Seeder project
 
 
-[Unreleased]: /../../compare/v5.1.3...main
+[Unreleased]: /../../compare/v5.1.4...main
 [3.10.0]: https://github.com/ds-wizard/data-seeder/tree/v3.10.0
 [3.11.0]: https://github.com/ds-wizard/data-seeder/tree/v3.11.0
 [3.12.0]: https://github.com/ds-wizard/data-seeder/tree/v3.12.0
@@ -602,3 +610,4 @@ Released for version consistency with other DSW tools.
 [5.1.1]: /../../tree/v5.1.1
 [5.1.2]: /../../tree/v5.1.2
 [5.1.3]: /../../tree/v5.1.3
+[5.1.4]: /../../tree/v5.1.4

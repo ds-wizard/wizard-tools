@@ -1,6 +1,6 @@
 {% extends '_common/layout.html.j2' %}
 
-{%- set userFirstName = ctx.userFirstName -%}
+{%- set userFirstName = ctx.userFirstName|e -%}
 
 {% block body %}
 <table border="0" cellpadding="0" cellspacing="0" width="100%" class="dswTextBlock" style="min-width: 100%; border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;">
@@ -71,10 +71,10 @@
                   {% trans %}This code is valid for{% endtrans %} <a href="{{ ctx.clientUrl }}" target="_blank">{{ ctx.clientUrl }}</a>.
                   {% if ctx.supportEmail %}
                       <br><br>
-                  {% trans %}If you did not initiate this login attempt, please contact us via{% endtrans %} <a href="mailto:{{ ctx.supportEmail }}" style="mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #007C89; font-weight: normal; text-decoration: underline;">{{ ctx.supportEmail }}</a>.
+                  {% trans %}If you did not initiate this login attempt, please contact us via{% endtrans %} <a href="mailto:{{ ctx.supportEmail|e }}" style="mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #007C89; font-weight: normal; text-decoration: underline;">{{ ctx.supportEmail|e }}</a>.
                   {% endif %}<br><br>
                   {% trans %}Thank you for using DSW!{% endtrans %}<br><br>
-                  {% if ctx.appTitle %}<strong>{{ ctx.appTitle }}</strong> {% trans %}team{% endtrans %}{% endif %}
+                  {% if ctx.appTitle %}<strong>{{ ctx.appTitle|e }}</strong> {% trans %}team{% endtrans %}{% endif %}
                 </p>
               </td>
             </tr>

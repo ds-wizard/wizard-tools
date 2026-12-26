@@ -7,6 +7,28 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.1.4]
+
+### Fixed
+
+- Long texts do not hold up the queue: Markdown is removed only from the first 2,000 characters
+  of a text, and a text over 10,000 characters is not converted from Markdown
+- A job may take 5 minutes unless `experimental.jobTimeout` (`EXPERIMENTAL_JOB_TIMEOUT`) sets
+  another limit in seconds; an empty value turns the limit off
+- A mail template locale contributes only text: translations are escaped in the HTML part (tags
+  of the original text stay), and one with other placeholders than the original text, or with
+  over 10,000 characters, is replaced by the original
+- A mail with over 5,000,000 characters in a part is refused with an error
+- `repr` of the mail configuration leaves out access keys, and that of a message its texts and
+  attachments
+- Attachments and images of a mail are files of the folder with the mail templates; another one is
+  left out with a warning
+- Custom mail templates may have up to 10,000 files and 50 MiB when unpacked
+- The limits of Markdown, translations, parts of a mail and custom mail templates can be set in
+  `limits` (`LIMITS_*`), see `config.example.yml`
+- The HTML part of the built-in templates escapes the text entered by users, such as names, project
+  names and comments
+
 ## [5.1.3]
 
 Released for version consistency with other Wizard tools.
@@ -524,7 +546,7 @@ Released for version consistency with other DSW tools.
 - Moved from [ds-wizard/mailer](https://github.com/ds-wizard/mailer) to the monorepo
 
 
-[Unreleased]: /../../compare/v5.1.3...main
+[Unreleased]: /../../compare/v5.1.4...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -623,3 +645,4 @@ Released for version consistency with other DSW tools.
 [5.1.1]: /../../tree/v5.1.1
 [5.1.2]: /../../tree/v5.1.2
 [5.1.3]: /../../tree/v5.1.3
+[5.1.4]: /../../tree/v5.1.4

@@ -22,7 +22,8 @@ def _config_to_string(config: object):
 
 
 class ConfigModel:
-    # names of fields that must never be printed (credentials, secrets, DSNs)
+    # names of fields that must never be printed (credentials, secrets, DSNs);
+    # they also need `repr=False`, as a dataclass has its own `__repr__`
     _secret_fields: typing.ClassVar[tuple[str, ...]] = ()
 
     def __str__(self):
@@ -33,7 +34,7 @@ class ConfigModel:
 class GeneralConfig(ConfigModel):
     environment: str
     client_url: str
-    secret: str
+    secret: str = dataclasses.field(repr=False)
 
     _secret_fields = ('secret',)
 
@@ -41,7 +42,7 @@ class GeneralConfig(ConfigModel):
 @dataclasses.dataclass
 class SentryConfig(ConfigModel):
     enabled: bool
-    workers_dsn: str | None
+    workers_dsn: str | None = dataclasses.field(repr=False)
     traces_sample_rate: float | None
     max_breadcrumbs: int | None
     environment: str
@@ -51,7 +52,7 @@ class SentryConfig(ConfigModel):
 
 @dataclasses.dataclass
 class DatabaseConfig(ConfigModel):
-    connection_string: str
+    connection_string: str = dataclasses.field(repr=False)
     connection_timeout: int
     queue_timeout: int
 
@@ -62,7 +63,7 @@ class DatabaseConfig(ConfigModel):
 class S3Config(ConfigModel):
     url: str
     username: str
-    password: str
+    password: str = dataclasses.field(repr=False)
     bucket: str
     region: str
 
@@ -86,8 +87,8 @@ class LoggingConfig(ConfigModel):
 
 @dataclasses.dataclass
 class AWSConfig(ConfigModel):
-    access_key_id: str | None
-    secret_access_key: str | None
+    access_key_id: str | None = dataclasses.field(repr=False)
+    secret_access_key: str | None = dataclasses.field(repr=False)
     region: str | None
 
     _secret_fields = ('access_key_id', 'secret_access_key')

@@ -20,7 +20,9 @@ DEFAULT_LANGUAGE = 'en'
 DEFAULT_LOCALE_DOMAIN = 'default'
 
 TEMPLATE_JSON_FILE_NAME = 'template.json'
-PROJECT_FILES_DIR = 'project-files'
+#: files of the project being rendered, in the folder of the template (hidden, not to be
+#: confused with a folder of the template)
+PROJECT_FILES_DIR = '.project-files'
 
 try:
     __version__ = version(PACKAGE_NAME)

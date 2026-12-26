@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.1.4]
+
+### Fixed
+
+- `get` and `unpackage` store files only within the target folder, and refuse a template with
+  another file name before anything is written
+- `get --force` and `unpackage --force` replace only an empty folder or a template project
+- `unpackage` and `render` without `--output` need a template ID that is a plain file name
+- Only `DSW_API_URL`, `DSW_API_KEY`, `DSW_WORKSPACE` and `DOCUMENT_CONTEXT_*` are read from the
+  `.env` file, without expanding variables; set others, such as `PANDOC_FILTERS`, in the shell
+- `--environment` has precedence over the `.env` file, and `DSW_API_URL` from the file is not
+  combined with an API key from an option or the shell
+- The prompt for an API key shows the server
+- The certificate of the server is checked; for a certificate of your own authority set
+  `SSL_CERT_FILE`, and for a self-signed one use the new `--insecure` option, which warns
+- The API key is sent only in the `Authorization` header, and an unencrypted connection to other
+  than a local server is reported
+- Files with API keys (`~/.dsw-tdk/config.cfg` and `.env`) are readable only by the user, also
+  existing ones when they are written again
+- Files of a template project, its README included, have to be in the project folder, also when
+  they are symbolic links, and files for `--project-files` in their folder
+- The default `_tdk.files` leave out `context.json`, `*.context.json`, `contexts/*.json` and
+  `output/`; update `_tdk.files` of existing projects that have `*`
+- `put` lists the template files before it uploads them
+- Template packages and knowledge model bundles are unpacked up to 10,000 files and 200 MiB; set
+  other limits with `--max-unpacked-files` and `--max-unpacked-size` (`DSW_MAX_UNPACKED_FILES`,
+  `DSW_MAX_UNPACKED_SIZE`)
+- Control characters in texts of templates and servers are not printed
+- `render` of more documents keeps an existing `summary.json` unless `--force` is used, and
+  symbolic links count as existing files for every output
+
 ## [5.1.3]
 
 Released for version consistency with other Wizard tools.
@@ -690,7 +721,7 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 - `verify` for checking template metadata
 - `package` for creating an importable ZIP package from local project
 
-[Unreleased]: /../../compare/v5.1.3...main
+[Unreleased]: /../../compare/v5.1.4...main
 [2.8.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.0
 [2.8.1]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.1
 [2.9.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.9.0
@@ -814,3 +845,4 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 [5.1.1]: /../../tree/v5.1.1
 [5.1.2]: /../../tree/v5.1.2
 [5.1.3]: /../../tree/v5.1.3
+[5.1.4]: /../../tree/v5.1.4

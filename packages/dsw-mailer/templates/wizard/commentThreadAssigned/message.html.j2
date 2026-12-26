@@ -8,7 +8,7 @@
 {%- macro projectLink(projectUuid) -%}
 {{ ctx.clientUrl }}/projects/{{ projectUuid }}
 {%- endmacro -%}
-{%- set userFirstName = ctx.userFirstName -%}
+{%- set userFirstName = ctx.userFirstName|e -%}
 
 {% block body %}
 <table border="0" cellpadding="0" cellspacing="0" width="100%" class="dswTextBlock" style="min-width: 100%; border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;">
@@ -58,7 +58,7 @@
               <td valign="top" class="dswTextContent" style="padding-top: 0; padding-right: 18px; padding-bottom: 9px; padding-left: 18px; mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; word-break: break-word; color: #757575; font-family: Helvetica; font-size: 16px; line-height: 150%; text-align: left;">
                   <p dir="ltr"
                   style="margin: 0 0 10px 0; padding: 0; mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #212529; font-family: Helvetica; font-size: 14px; line-height: 150%; text-align: left; font-weight: bold;">
-                    <strong>{{ items[0].projectName }}</strong>
+                    <strong>{{ items[0].projectName|e }}</strong>
                   </p>
                   {% for item in items %}
                     <table align="left" border="0" cellpadding="0" cellspacing="0" style="max-width:100%;min-width:100%;border-collapse: separate !important;border: 1px solid #dee2e6; border-radius: 4px; margin-bottom: 10px;" width="100%">
@@ -66,21 +66,21 @@
                         <tr>
                           <td align="left" valign="middle" style="padding: 10px 15px;">
                               <p dir="ltr" style="margin: 0; padding: 0; mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #212529; font-family: Helvetica; font-size: 14px; line-height: 150%; text-align: left; font-weight: normal;">
-                                  {{ item.text|no_markdown|truncate(140, False, '...') }}
+                                  {{ item.text|no_markdown|truncate(140, False, '...')|replace('<', '&lt;') }}
                               </p>
                               {% if item.questionTitle %}
                               <p dir="ltr" style="margin: 0; padding: 0; mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #212529; font-family: Helvetica; font-size: 14px; line-height: 150%; text-align: left; font-weight: normal;">
-                                  <i>{% trans %}Question{% endtrans %}</i>: {{ item.questionTitle }}
+                                  <i>{% trans %}Question{% endtrans %}</i>: {{ item.questionTitle|e }}
                               </p>
                               {% endif %}
                               <table width="100%" style="border-collapse: separate !important; border: 1px none; mso-table-lspace: 0pt; mso-table-rspace: 0pt; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; width: 100%">
                                   <tbody>
                                   <tr>
                                       <td style="padding: 0; mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; word-break: break-word; color: #91989E; font-family: Helvetica; font-size: 14px; line-height: 150%; text-align: left; font-style: italic;">
-                                          <i>{% trans %}Assigned by{% endtrans %} {{ item.assignedBy.firstName }} {{ item.assignedBy.lastName }}</i>
+                                          <i>{% trans %}Assigned by{% endtrans %} {{ item.assignedBy.firstName|e }} {{ item.assignedBy.lastName|e }}</i>
                                       </td>
                                       <td align="right" valign="middle" class="dswButtonContent" style="font-family: Helvetica; font-size: 14px; mso-line-height-rule: exactly;-ms-text-size-adjust: 100%;-webkit-text-size-adjust: 100%; text-align: right">
-                                          <a href="{{ threadLink(qtnUuid, item.path, item.commentThreadUuid) }}" target="_blank" style="mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #f15a24; font-weight: bold; text-decoration: none;"><strong>{% trans %}Open{% endtrans %}</strong></a>
+                                          <a href="{{ threadLink(qtnUuid, item.path, item.commentThreadUuid)|e }}" target="_blank" style="mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #f15a24; font-weight: bold; text-decoration: none;"><strong>{% trans %}Open{% endtrans %}</strong></a>
                                       </td>
                                   </tr>
                                   </tbody>
@@ -118,10 +118,10 @@
                   <strong><a href="{{ ctx.clientUrl }}/comments?resolved=false" style="mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #f15a24; font-weight: bold; text-decoration: none;">{% trans %}View all comment threads assigned to you{% endtrans %}</a></strong>
                   <br><br><br>
                   {% if ctx.supportEmail %}
-                  {% trans %}If any problem occurs contact us via{% endtrans %} <a href="mailto:{{ ctx.supportEmail }}" style="mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #f15a24; font-weight: normal; text-decoration: none;">{{ ctx.supportEmail }}</a>.<br><br>
+                  {% trans %}If any problem occurs contact us via{% endtrans %} <a href="mailto:{{ ctx.supportEmail|e }}" style="mso-line-height-rule: exactly; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; color: #f15a24; font-weight: normal; text-decoration: none;">{{ ctx.supportEmail|e }}</a>.<br><br>
                   {% endif %}
                   {% trans %}Thank you for using DSW!{% endtrans %}<br><br>
-                  {% if ctx.appTitle %}<strong>{{ ctx.appTitle }}</strong> {% trans %}team{% endtrans %}{% endif %}
+                  {% if ctx.appTitle %}<strong>{{ ctx.appTitle|e }}</strong> {% trans %}team{% endtrans %}{% endif %}
                 </p>
               </td>
             </tr>

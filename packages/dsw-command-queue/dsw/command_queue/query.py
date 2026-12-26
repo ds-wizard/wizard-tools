@@ -19,6 +19,8 @@ class CommandQueries:
 
     def __init__(self, channel: str):
         self.channel = channel
+        #: whether persistent_command has the column, set from the fetched rows
+        self.has_lambda_invoked = True
 
     def query_listen(self) -> str:
         return f'LISTEN persistent_command_channel__{self.channel};'
@@ -62,11 +64,10 @@ class CommandQueries:
     def query_rollback_to_savepoint() -> str:
         return f'ROLLBACK TO SAVEPOINT {JOB_SAVEPOINT};'
 
-    @staticmethod
-    def query_command_error() -> str:
+    def query_command_error(self) -> str:
         # Clearing lambda_invoked tells the backend to invoke the worker again
         # once the backoff has passed
-        return """
+        query = """
             UPDATE persistent_command
             SET attempts = %(attempts)s,
                 lambda_invoked = FALSE,
@@ -75,6 +76,7 @@ class CommandQueries:
                 updated_at = %(updated_at)s
             WHERE uuid = %(uuid)s;
         """
+        return query if self.has_lambda_invoked else query.replace('lambda_invoked = FALSE,', '')
 
     @staticmethod
     def query_command_error_stop() -> str:

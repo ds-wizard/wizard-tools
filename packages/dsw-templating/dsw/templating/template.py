@@ -6,6 +6,7 @@ import logging
 import mimetypes
 import pathlib
 import re
+import shutil
 import typing
 import uuid
 
@@ -199,7 +200,12 @@ class Template:
         if self._project_files is None:
             LOG.warning('No project files available, cannot fetch project file')
             return None
-        result = self._project_files.resolve(file_uuid, name, content_type)
+        # a resolver may look the file up by its name, which comes from the template too
+        plain_name = pathlib.PureWindowsPath(name).name  # splits by both separators
+        if plain_name == '..':
+            LOG.error('Invalid project file name "%s"', name)
+            return None
+        result = self._project_files.resolve(file_uuid, plain_name, content_type)
         if result is None:
             LOG.error('Project file "%s" cannot be retrieved', file_uuid)
             return None
@@ -242,7 +248,8 @@ class Template:
         """Render the document with the (prepared) format.
 
         The format is prepared on the first use if `prepare_format` has not
-        been called. The document context may be enriched by plugins.
+        been called. The document context may be enriched by plugins. Project files
+        are kept in the template directory only during the rendering.
         """
         if format_uuid not in self.formats and not self.prepare_format(format_uuid):
             self.raise_exc(f'Format {format_uuid} not found')
@@ -250,7 +257,14 @@ class Template:
 
         self.render_ctx = RenderContext.null() if render_ctx is None else render_ctx
         self._project_files = project_files
+        self._remove_project_files()
         try:
             return self[format_uuid].execute(context)
         finally:
             self._project_files = None
+            self._remove_project_files()
+
+    def _remove_project_files(self):
+        project_files_dir = self.template_dir / consts.PROJECT_FILES_DIR
+        if project_files_dir.exists():
+            shutil.rmtree(project_files_dir)

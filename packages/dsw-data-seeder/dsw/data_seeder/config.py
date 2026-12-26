@@ -27,7 +27,7 @@ class _SeedKeys(ConfigKeysContainer):
     job_timeout = ConfigKey(
         yaml_path=['seed', 'jobTimeout'],
         var_names=['SEED_JOB_TIMEOUT'],
-        default=None,
+        default=300,
         cast=cast_optional_int,
     )
     variables = ConfigKey(
@@ -45,7 +45,7 @@ class DataSeederConfigKeys(ConfigKeys):
 @dataclasses.dataclass
 class SeedConfig(ConfigModel):
     job_timeout: int | None
-    variables: dict
+    variables: dict = dataclasses.field(repr=False)
 
 
 @dataclasses.dataclass

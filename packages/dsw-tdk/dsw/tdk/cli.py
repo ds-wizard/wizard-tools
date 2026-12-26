@@ -8,6 +8,7 @@ import mimetypes
 import os
 import pathlib
 import random
+import re
 import signal
 import sys
 import typing
@@ -22,14 +23,14 @@ from dsw.models.document_context.validation import validate_context
 
 from . import consts
 from .api_client import WizardCommunicationError
-from .config import CONFIG
+from .config import CONFIG, write_private
 from .context import anonymize as context_anonymize
 from .context import generate as context_generation
 from .context import inputs as context_inputs
 from .context import mutate as context_mutate
 from .context.document import DocumentOptions
 from .context.profiles import PROFILE_BY_NAME, PROFILES
-from .core import RenderOptions, TDKCore, TDKProcessingError
+from .core import RenderOptions, TDKCore, TDKProcessingError, check_output
 from .render import context_defaults, find_format, render_settings
 from .utils import FormatSpec, TemplateBuilder, create_dot_env, safe_utf8
 from .validation import ValidationError
@@ -54,6 +55,19 @@ def _now() -> datetime.datetime:
     return datetime.datetime.now(tz=datetime.UTC)
 
 
+#: control characters except for tabs, new lines and text styles (used by the commands)
+CONTROL_CHARACTERS = re.compile(r'[\x00-\x08\x0b-\x1a\x1c-\x1f\x7f-\x9f]|\x1b(?!\[[0-9;]*m)')
+
+
+def printable(text: str) -> str:
+    """Text that may come from a template or a server, without control characters."""
+    return CONTROL_CHARACTERS.sub('', text)
+
+
+def echo(message: str, **kwargs):
+    click.echo(printable(message), **kwargs)
+
+
 class ClickPrinter:
 
     CHANGE_SIGNS = {
@@ -64,27 +78,27 @@ class ClickPrinter:
 
     @staticmethod
     def error(message: str, **kwargs):
-        click.secho(message=message, err=True, fg='red', **kwargs)
+        click.secho(message=printable(message), err=True, fg='red', **kwargs)
 
     @staticmethod
     def warning(message: str, **kwargs):
         click.secho('WARNING', fg='yellow', bold=True, nl=False, **kwargs)
-        click.echo(f': {message}')
+        echo(f': {message}')
 
     @staticmethod
     def success(message: str):
         click.secho('SUCCESS', fg='green', bold=True, nl=False)
-        click.echo(f': {message}')
+        echo(f': {message}')
 
     @staticmethod
     def failure(message: str):
         click.secho('FAILURE', fg='red', bold=True, nl=False)
-        click.echo(f': {message}')
+        echo(f': {message}')
 
     @staticmethod
     def watch(message: str):
         click.secho('WATCH', fg='blue', bold=True, nl=False)
-        click.echo(f': {message}')
+        echo(f': {message}')
 
     @classmethod
     def watch_change(cls, change_type: watchfiles.Change, filepath: pathlib.Path,
@@ -92,7 +106,7 @@ class ClickPrinter:
         timestamp = _now().isoformat(timespec='milliseconds')
         sign = cls.CHANGE_SIGNS[change_type]
         click.secho('WATCH', fg='blue', bold=True, nl=False)
-        click.echo(f'@{timestamp} {sign} {filepath.relative_to(root)}')
+        echo(f'@{timestamp} {sign} {filepath.relative_to(root)}')
 
 
 def prompt_fill(text: str, obj, attr, **kwargs):
@@ -106,37 +120,51 @@ def prompt_fill(text: str, obj, attr, **kwargs):
 
 
 def print_template_info(template: Template):
-    click.echo(f'Template ID: {template.coordinates}')
-    click.echo(f'Name:        {template.name}')
-    click.echo(f'License:     {template.license}')
-    click.echo(f'Description: {template.description}')
-    click.echo('Formats:')
+    echo(f'Template ID: {template.coordinates}')
+    echo(f'Name:        {template.name}')
+    echo(f'License:     {template.license}')
+    echo(f'Description: {template.description}')
+    echo('Formats:')
     for format_spec in template.formats:
-        click.echo(f' - {format_spec.name}')
-    click.echo('Files:')
+        echo(f' - {format_spec.name}')
+    echo('Files:')
     for template_file in template.files.values():
         filesize = humanize.naturalsize(len(template_file.content))
-        click.echo(f' - {template_file.filename.as_posix()} [{filesize}]')
+        echo(f' - {template_file.filename.as_posix()} [{filesize}]')
 
 
 def ensure_api_config(api_url: str | None, api_key: str | None):
     if api_url is not None:
         CONFIG.use_local_env()
         CONFIG.set_api_url(api_url)
+    elif api_key is not None:
+        CONFIG.use_local_env()
+        if CONFIG.has_api_url:
+            ClickPrinter.warning('The server from the dot-env file is not used, because '
+                                 'the API key was given elsewhere')
+            CONFIG.set_api_url('')
     if not CONFIG.has_api_url:
         CONFIG.set_api_url(
             api_url=click.prompt('API URL'),
         )
     if api_key is not None:
-        CONFIG.use_local_env()
         CONFIG.set_api_key(api_key)
     if not CONFIG.has_api_key:
         CONFIG.set_api_key(
-            api_key=click.prompt('API Key', hide_input=True),
+            api_key=click.prompt(printable(f'API Key for {CONFIG.env.api_url}'),
+                                 hide_input=True),
         )
     if not CONFIG.has_api_url or not CONFIG.has_api_key:
         ClickPrinter.error('API URL and API Key are required to proceed.')
         sys.exit(1)
+
+
+async def connect(tdk: TDKCore):
+    await tdk.init_client(
+        api_url=CONFIG.env.api_url,
+        api_key=CONFIG.env.api_key,
+        insecure=CONFIG.insecure,
+    )
 
 
 class ClickLogger(logging.Logger):
@@ -175,11 +203,11 @@ class ClickLogger(logging.Logger):
     def _print_message(self, level, message):
         if self.show_timestamp:
             timestamp = _now().isoformat(timespec='milliseconds')
-            click.echo(timestamp + ' | ', nl=False)
+            echo(timestamp + ' | ', nl=False)
         if self.show_level:
             sep = ' | ' if self.show_timestamp else ': '
-            click.echo(self._format_level(level, justify=self.show_timestamp) + sep, nl=False)
-        click.echo(message)
+            echo(self._format_level(level, justify=self.show_timestamp) + sep, nl=False)
+        echo(message)
 
     def _log(self, level, msg, args, *other, **kwargs):
         if not self.muted and isinstance(msg, str):
@@ -242,7 +270,7 @@ def interact_formats() -> dict[str, FormatSpec]:
                 default=str(t_path),
             )
             formats[format_spec.name] = format_spec
-        click.echo('=' * 60)
+        echo('=' * 60)
         add_format = click.confirm('Do you want to add yet another format?', default=False)
     return formats
 
@@ -259,7 +287,7 @@ def interact_builder(builder: TemplateBuilder):
                 default='CC0')
     prompt_fill('Language', obj=builder, attr='language',
                 default=consts.DEFAULT_LANGUAGE)
-    click.echo('=' * 60)
+    echo('=' * 60)
     formats = interact_formats()
     for format_spec in formats.values():
         builder.add_format(format_spec)
@@ -281,20 +309,33 @@ def dir_from_id(template_id: str) -> pathlib.Path:
 @click.group(cls=AliasedGroup)
 @click.option('-d', '--dot-env', default='.env', required=False,
               show_default=True, type=click.Path(file_okay=True, dir_okay=False),
-              help='File path to dot-env file with environment variables.')
+              help='File path to dot-env file (reads only DSW_API_URL, DSW_API_KEY, '
+                   'DSW_WORKSPACE and DOCUMENT_CONTEXT_*).')
 @click.option('-e', '--environment', default=None, required=False,
               help='Configuration environment name.')
 @click.option('--no-dot-env', is_flag=True, default=False,
               help='Do not load .env file, use only environment variables.')
 @click.option('--no-config', is_flag=True, default=False,
               help='Do not load shared configuration, use only environment variables.')
+@click.option('--insecure', is_flag=True, default=False,
+              help='Do not check the certificate of the server (the API key can be stolen).')
+@click.option('--max-unpacked-files', envvar='DSW_MAX_UNPACKED_FILES', type=click.IntRange(min=1),
+              default=consts.MAX_UNPACKED_FILES, show_default=True,
+              help='Limit of files in a template package.')
+@click.option('--max-unpacked-size', envvar='DSW_MAX_UNPACKED_SIZE', type=click.IntRange(min=1),
+              default=consts.MAX_UNPACKED_SIZE, show_default=True,
+              help='Limit of bytes in an unpacked template package or knowledge model bundle.')
 @click.option('-q', '--quiet', is_flag=True,
               help='Hide additional information logs.')
 @click.option('--debug', is_flag=True,
               help='Enable debug logging.')
 @click.version_option(version=consts.VERSION)
 @click.pass_context
-def main(ctx, quiet, debug, dot_env, environment, no_dot_env, no_config):
+def main(ctx, quiet, debug, dot_env, environment, no_dot_env, no_config, insecure,
+         max_unpacked_files, max_unpacked_size):
+    CONFIG.insecure = insecure
+    CONFIG.max_unpacked_files = max_unpacked_files
+    CONFIG.max_unpacked_size = max_unpacked_size
     if not no_config:
         try:
             CONFIG.load_home_config()
@@ -328,7 +369,7 @@ def new_template(ctx, template_dir, force):
     try:
         interact_builder(builder)
     except Exception:
-        click.echo('')
+        echo('')
         ClickPrinter.failure('Exited...')
         sys.exit(1)
     tdk = TDKCore(template=builder.build(), logger=ctx.obj.logger)
@@ -361,10 +402,7 @@ def get_template(ctx, template_id, template_dir, api_url, api_key, force):
         template_type = 'unknown'
         zip_data = None
         try:
-            await tdk.init_client(
-                api_url=CONFIG.env.api_url,
-                api_key=CONFIG.env.api_key,
-            )
+            await connect(tdk)
             try:
                 await tdk.load_remote(template_id=template_id)
                 template_type = 'draft'
@@ -422,6 +460,8 @@ def get_template(ctx, template_id, template_dir, api_url, api_key, force):
 def put_template(ctx, template_dir, api_url, api_key, force, watch, workspace):
     ensure_api_config(api_url, api_key)
     tdk = TDKCore(logger=ctx.obj.logger)
+    if workspace is None and CONFIG.env is CONFIG.local_env:
+        workspace = CONFIG.dot_env.get('DSW_WORKSPACE')
     tdk.remote_workspace_uuid = workspace
     stop_event = asyncio.Event()
 
@@ -439,10 +479,7 @@ def put_template(ctx, template_dir, api_url, api_key, force, watch, workspace):
     async def main_routine():
         load_local(tdk, template_dir)
         try:
-            await tdk.init_client(
-                api_url=CONFIG.env.api_url,
-                api_key=CONFIG.env.api_key,
-            )
+            await connect(tdk)
             await tdk.store_remote(force=force)
             ClickPrinter.success(f'Template {tdk.safe_project.safe_template.coordinates} '
                                  f'uploaded to {CONFIG.env.api_url}')
@@ -535,27 +572,24 @@ def list_templates(ctx, api_url, api_key, output_format: str,
     async def main_routine():
         tdk = TDKCore(logger=ctx.obj.logger)
         try:
-            await tdk.init_client(
-                api_url=CONFIG.env.api_url,
-                api_key=CONFIG.env.api_key,
-            )
+            await connect(tdk)
             if released_only:
                 templates = await tdk.list_remote_templates()
                 for template in templates:
-                    click.echo(output_format.format(template=template))
+                    echo(output_format.format(template=template))
             elif drafts_only:
                 drafts = await tdk.list_remote_drafts()
                 for template in drafts:
-                    click.echo(output_format.format(template=template))
+                    echo(output_format.format(template=template))
             else:
-                click.echo('Document Templates (released)')
+                echo('Document Templates (released)')
                 templates = await tdk.list_remote_templates()
                 for template in templates:
-                    click.echo(output_format.format(template=template))
-                click.echo('\nDocument Templates Drafts')
+                    echo(output_format.format(template=template))
+                echo('\nDocument Templates Drafts')
                 drafts = await tdk.list_remote_drafts()
                 for template in drafts:
-                    click.echo(output_format.format(template=template))
+                    echo(output_format.format(template=template))
             await tdk.safe_client.safe_close()
 
         except WizardCommunicationError as e:
@@ -586,7 +620,7 @@ def get_context(ctx, api_url, api_key, project, event, km_editor, output, force)
     if event is not None and project is None:
         raise click.UsageError('--event works only with --project.')
     output_path = pathlib.Path(output)
-    if output_path.exists() and not force:
+    if os.path.lexists(output_path) and not force:
         ClickPrinter.failure(f'File {output} already exists (use --force to overwrite)')
         sys.exit(1)
     ensure_api_config(api_url, api_key)
@@ -594,7 +628,7 @@ def get_context(ctx, api_url, api_key, project, event, km_editor, output, force)
     async def main_routine():
         tdk = TDKCore(logger=ctx.obj.logger)
         try:
-            await tdk.init_client(api_url=CONFIG.env.api_url, api_key=CONFIG.env.api_key)
+            await connect(tdk)
             body, etag = await tdk.fetch_document_context(
                 project_uuid=project, event_uuid=event, km_editor_uuid=km_editor)
             await tdk.safe_client.safe_close()
@@ -693,7 +727,7 @@ def _generation_input(ctx, from_file, km_package, km_bundle, sample, seed):
     async def download():
         tdk = TDKCore(logger=ctx.obj.logger)
         try:
-            await tdk.init_client(api_url=CONFIG.env.api_url, api_key=CONFIG.env.api_key)
+            await connect(tdk)
             return await tdk.safe_client.get_km_package_bundle(km_package)
         finally:
             await tdk.safe_client.safe_close()
@@ -782,9 +816,9 @@ def verify_template(ctx, template_dir):
         print_template_info(template=tdk.safe_project.safe_template)
     else:
         ClickPrinter.failure('The template is invalid!')
-        click.echo('Found violations:')
+        echo('Found violations:')
         for err in errors:
-            click.echo(f' - {err.field_name}: {err.message}')
+            echo(f' - {err.field_name}: {err.message}')
 
 
 @main.command(help='Create POT file with translatable strings of a template.', name='pot')
@@ -847,7 +881,7 @@ def _parse_secrets(ctx, param, values: tuple[str, ...]) -> dict[str, str]:
 def _parse_context_defaults(ctx, param, values: tuple[str, ...]) -> ContextDefaults:
     overrides = _parse_pairs(values)
     try:
-        return context_defaults(overrides)
+        return context_defaults(overrides, environ={**CONFIG.dot_env, **os.environ})
     except ValueError as e:
         raise click.BadParameter(str(e)) from e
 
@@ -998,6 +1032,12 @@ def _display_path(path: pathlib.Path) -> str:
 def _render_batch(tdk: TDKCore, context_files: list[pathlib.Path], formats: list,
                   output_dir: pathlib.Path, options: RenderOptions, *, write_context: bool):
     summary = []
+    summary_file = output_dir / 'summary.json'
+    try:
+        check_output(summary_file, force=options.force)
+    except RuntimeError as e:
+        ClickPrinter.failure(str(e))
+        sys.exit(1)
     for result in tdk.render_batch(context_files=context_files, formats=formats,
                                    output_dir=output_dir, options=options,
                                    write_context=write_context):
@@ -1017,7 +1057,6 @@ def _render_batch(tdk: TDKCore, context_files: list[pathlib.Path], formats: list
             else result.output.relative_to(output_dir).as_posix(),
             'error': result.error,
         })
-    summary_file = output_dir / 'summary.json'
     summary_file.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + '\n',
                             encoding=consts.DEFAULT_ENCODING)
     failed = sum(1 for entry in summary if entry['status'] == 'error')
@@ -1044,8 +1083,8 @@ def config_init(force):
     CONFIG.shared_envs.clear()
     CONFIG.default_env_name = None
 
-    click.echo('You need to specify your first environment name (default one).')
-    click.echo('Recommendation: use short and lowercase name, e.g. "production"')
+    echo('You need to specify your first environment name (default one).')
+    echo('Recommendation: use short and lowercase name, e.g. "production"')
     environment = click.prompt('Environment name', default='production')
     api_url = click.prompt('API URL')
     api_key = click.prompt('API Key', hide_input=True)
@@ -1091,12 +1130,12 @@ def config_init(force):
 def config_edit(force):
     if not CONFIG.HOME_CONFIG.exists():
         if force:
-            CONFIG.HOME_CONFIG.parent.mkdir(parents=True, exist_ok=True)
-            CONFIG.HOME_CONFIG.touch()
+            CONFIG.persist(force=force)
         else:
             ClickPrinter.error('Configuration file does not exist. Use `init` command '
                                'or `--force` flag to create it.')
             sys.exit(1)
+    CONFIG.HOME_CONFIG.chmod(0o600)
     click.edit(
         filename=str(CONFIG.HOME_CONFIG),
         extension='.cfg',
@@ -1112,31 +1151,31 @@ def config_check():
     for env_name, env in CONFIG.shared_envs.items():
         if env_name == CONFIG.current_env_name:
             env_out = click.style(env_name, fg='green', bold=True)
-            click.echo(f'{env_out} (current)')
+            echo(f'{env_out} (current)')
         elif env_name == CONFIG.default_env_name:
             env_out = click.style(env_name, fg='cyan', bold=True)
-            click.echo(f'{env_out} (default)')
+            echo(f'{env_out} (default)')
         else:
             env_out = click.style(env_name, fg='blue', bold=True)
-            click.echo(env_out)
-        click.echo(f'  API URL: {env.api_url or not_set}')
-        click.echo(f'  API Key: {hidden if env.api_key else not_set}')
-    click.echo('')
+            echo(env_out)
+        echo(f'  API URL: {env.api_url or not_set}')
+        echo(f'  API Key: {hidden if env.api_key else not_set}')
+    echo('')
     click.secho('Project-local configuration:', bold=True)
     if CONFIG.current_env_name == CONFIG.LOCAL_CONFIG:
         env_out = click.style(CONFIG.LOCAL_CONFIG, fg='green', bold=True)
-        click.echo(f'{env_out} (current)')
+        echo(f'{env_out} (current)')
     else:
         env_out = click.style('local', fg='blue', bold=True)
-        click.echo(env_out)
+        echo(env_out)
     if CONFIG.local_env.api_url:
-        click.echo(f'  API URL: {CONFIG.local_env.api_url}')
+        echo(f'  API URL: {CONFIG.local_env.api_url}')
     else:
-        click.echo(f'  API URL: {not_set}')
+        echo(f'  API URL: {not_set}')
     if CONFIG.local_env.api_key:
-        click.echo(f'  API Key: {hidden}')
+        echo(f'  API Key: {hidden}')
     else:
-        click.echo(f'  API Key: {not_set}')
+        echo(f'  API Key: {not_set}')
 
 
 @config.command(name='dot-env', help='Create a .env file with API configuration.')
@@ -1152,18 +1191,15 @@ def config_create_dotenv(ctx, template_dir, api_url, api_key, force):
     filename = ctx.obj.dot_env_file or '.env'
     output = pathlib.Path(template_dir) / filename
     try:
-        if output.exists():
+        if os.path.lexists(output):
             if force:
                 ClickPrinter.warning(f'Overwriting {output.as_posix()} (forced)')
             else:
                 raise FileExistsError(f'File {output.as_posix()} already exists (not forced)')
-        output.write_text(
-            data=create_dot_env(
-                api_url=CONFIG.env.api_url,
-                api_key=CONFIG.env.api_key,
-            ),
-            encoding=consts.DEFAULT_ENCODING,
-        )
+        write_private(output, create_dot_env(
+            api_url=CONFIG.env.api_url,
+            api_key=CONFIG.env.api_key,
+        ).encode(consts.DEFAULT_ENCODING))
     except Exception as e:
         ClickPrinter.failure('Failed to create dot-env file')
         ClickPrinter.error(f'> {e}')

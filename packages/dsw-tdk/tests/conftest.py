@@ -13,9 +13,6 @@ DUMMY_TOKEN = 'dummy-token'
 
 
 FILTER_HEADERS = [('authorization', f'Bearer {DUMMY_TOKEN}')]
-# the bundle download passes the token in the query (?Authorization=Bearer%20<token>)
-FILTER_QUERY_PARAMETERS = [('Authorization', f'Bearer {DUMMY_TOKEN}'),
-                           ('authorization', f'Bearer {DUMMY_TOKEN}')]
 
 
 def _serializable_request(request):
@@ -28,7 +25,6 @@ def _serializable_request(request):
 vcr.default_vcr = vcr.VCR(
     cassette_library_dir=CASSETTES_DIR,
     filter_headers=FILTER_HEADERS,
-    filter_query_parameters=FILTER_QUERY_PARAMETERS,
     before_record_request=_serializable_request,
 )
 vcr.use_cassette = vcr.default_vcr.use_cassette
@@ -39,7 +35,6 @@ def vcr_config():
     """The configuration pytest-recording records and replays with (not vcr.default_vcr)."""
     return {
         'filter_headers': FILTER_HEADERS,
-        'filter_query_parameters': FILTER_QUERY_PARAMETERS,
         'before_record_request': _serializable_request,
     }
 

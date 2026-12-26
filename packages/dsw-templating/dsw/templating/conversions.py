@@ -5,6 +5,7 @@ import logging
 import os
 import pathlib
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -29,6 +30,19 @@ LOG = logging.getLogger(__name__)
 STDERR_LIMIT = 64 * 1024
 
 
+def find_tool(name: str) -> str:
+    """Full path of a tool given by its name, searched only in absolute folders of PATH.
+
+    The search of the system may start in the current folder, which can be a template project.
+    """
+    if pathlib.Path(name).name != name:
+        return name
+    for folder in map(pathlib.Path, os.get_exec_path()):
+        if folder.is_absolute() and (path := shutil.which(str(folder / name))):
+            return path
+    raise FileNotFoundError(name)
+
+
 def run_conversion(*, args: list, workdir: str, input_data: bytes, name: str,
                    source_format: FileFormat, target_format: FileFormat, timeout=None) -> bytes:
     command = ' '.join(args)
@@ -39,8 +53,8 @@ def run_conversion(*, args: list, workdir: str, input_data: bytes, name: str,
     with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
         try:
             # own process group (POSIX), so a timeout stops also the filters it started
-            proc = subprocess.Popen(args, cwd=workdir, stdin=subprocess.PIPE,
-                                    stdout=stdout, stderr=stderr,
+            proc = subprocess.Popen([find_tool(args[0]), *args[1:]], cwd=workdir,
+                                    stdin=subprocess.PIPE, stdout=stdout, stderr=stderr,
                                     start_new_session=True)
         except FileNotFoundError as e:
             raise FormatConversionError(

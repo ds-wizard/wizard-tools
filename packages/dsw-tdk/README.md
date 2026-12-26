@@ -126,8 +126,10 @@ You can use the following environment variables to avoid repeating CLI options.
     - Used when `--api-key` not specified
 - `DSW_WORKSPACE` = UUID of the workspace `put` creates a new draft in; without it the draft is created for the whole organization (in a multi-workspace instance)
     - Used when `--workspace` not specified
+- `DSW_MAX_UNPACKED_FILES`, `DSW_MAX_UNPACKED_SIZE` = limits of files (10,000) and bytes (200 MiB) of an unpacked template package or knowledge model bundle; not read from a `.env` file
+    - Used when `--max-unpacked-files` and `--max-unpacked-size` not specified (before the command)
   
- You can also use them in `.env` file which is automatically loaded from current directory or specify it using `--dot-env` option:
+ You can also use them in `.env` file which is automatically loaded from current directory or specify it using `--dot-env` option. Only these variables and `DOCUMENT_CONTEXT_*` are read from it, as they are written (without expanding `${NAME}`); set others, such as `PANDOC_FILTERS`, in the shell. An environment chosen with `--environment` has precedence over the file, and `DSW_API_URL` from the file is used only with an API key from the same file or typed in:
  
 ```shell script
 $ ls -a
@@ -135,6 +137,10 @@ $ ls -a
 $ dsw-tdk list
 $ dsw-tdk --dot-env /path/to/my/.env list
 ```
+
+### Secure connections
+
+The certificate of the server is checked. For a server with a certificate of your own authority, set `SSL_CERT_FILE` to the file with the certificate of the authority. For a development server with a self-signed certificate, use `dsw-tdk --insecure <command>`, which skips the check with a warning: somebody on the network could then get your API key.
  
 ### How to start
 
