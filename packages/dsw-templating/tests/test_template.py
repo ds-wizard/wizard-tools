@@ -177,7 +177,7 @@ def test_lua_filter_only_by_full_option_and_from_template(tmp_path):
     for args in ('-L f.lua', '-Lf.lua', '--lua f.lua', '--lua-f=f.lua', '--filter=f.lua'):
         with pytest.raises(ValueError, match='is not allowed in templates'):
             convert(args)
-    for name in ('../f.lua', str(tmp_path / 'f.lua'), 'link.lua'):
+    for name in ('../f.lua', (tmp_path / 'f.lua').as_posix(), 'link.lua'):
         with pytest.raises(ValueError, match='outside'):
             convert(f'--lua-filter={name}')
     with pytest.raises(ValueError, match=r'Lua filter "nope\.lua" not found in the template'):
