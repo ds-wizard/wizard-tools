@@ -19,7 +19,8 @@ from dsw.templating.conversions import Pandoc
 from dsw.templating.settings import bundled_pandoc_filters
 
 
-def make_config(*templates: TemplateConfig, limits: dict | None = None):
+def make_config(*templates: TemplateConfig, limits: dict | None = None,
+                lua_filters: list[str] | None = None):
     return types.SimpleNamespace(
         templates=TemplatesConfig(templates=list(templates)),
         security=SecurityConfig(
@@ -27,6 +28,7 @@ def make_config(*templates: TemplateConfig, limits: dict | None = None):
             allow_private_network=True,
             allowed_hosts=['example.org'],
             allowed_paths=['/data'],
+            allowed_lua_filters=lua_filters or [],
             max_redirects=5,
         ),
         pandoc=CommandConfig(executable='pandoc', args='--standalone --wrap=none', timeout=30),
@@ -92,6 +94,17 @@ def test_lua_filters_resolve_from_the_package(monkeypatch, tmp_path: pathlib.Pat
     assert args == ['--lua-filter', str(bundled_pandoc_filters() / 'docx-pagebreak.lua')]
 
 
+def test_approved_lua_filters(caplog):
+    settings = render_settings(make_config(lua_filters=['a' * 64, 'B' * 64, 'c' * 63, 'x' * 64]),
+                               'org:tid:1.0.0').pandoc
+    assert settings.approved_lua_filters == {'a' * 64, 'b' * 64}
+    assert settings.allow_any_lua_filter is False
+    assert [r.getMessage() for r in caplog.records] == [
+        f'Ignoring "{entry}" in security.allowedLuaFilters, it is not a SHA-256'
+        for entry in ('c' * 63, 'x' * 64)
+    ]
+
+
 def test_deployment_filters_take_precedence(monkeypatch, tmp_path: pathlib.Path):
     (tmp_path / 'docx-toc.lua').write_text('-- custom', encoding='utf-8')
     monkeypatch.setenv('PANDOC_FILTERS', str(tmp_path))
@@ -143,6 +156,7 @@ def worker_context(tmp_path: pathlib.Path):
 
 
 def test_worker_template_renders_from_db_composite(worker_context, tmp_path: pathlib.Path):
+    from dsw.document_worker.context import Context
     from dsw.document_worker.templates.templates import Template, TemplateComposite
 
     root = types.SimpleNamespace(
@@ -172,6 +186,11 @@ def test_worker_template_renders_from_db_composite(worker_context, tmp_path: pat
     document = template.render(format_uuid='f', project_uuid='p', context={'name': 'N'})
     assert document.content == b'asset|project file|N'
     assert worker_context.project_files == ['p/p1']
+    # the next use of the template has the current configuration
+    for lua_filters in (['a' * 64], []):
+        Context.get().app.cfg = make_config(lua_filters=lua_filters)
+        template.update_template(template.db_template)
+        assert template.engine.settings.pandoc.approved_lua_filters == set(lua_filters)
     # a document without a project cannot reach project files
     with pytest.raises(FormatStepError, match="'None' has no attribute 'data'"):
         template.render(format_uuid='f', project_uuid=None, context={'name': 'N'})

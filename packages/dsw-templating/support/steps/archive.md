@@ -15,7 +15,7 @@ ZIP or TAR archive (based on `options`) containing the file from the previous st
 
 ## Options
 
-* `inputFileDst` = destination of the file inside the archive (POSIX-like path including filename)
+* `inputFileDst` = destination of the file inside the archive (POSIX-like path including filename, without `..`)
 * (optional) `type` = whether to produce `zip` or `tar` (defaults to `zip`)
 * (optional) `compression` = compression method to be used (`none`, `gzip`, `bzip2`, `lzma`; defaults to `none`)
 * (optional) `compressionLevel` = value specifying level of compression (`0` to `9`; defaults to `9`)

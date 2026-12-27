@@ -17,6 +17,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `FigureSettings` (renderer commands and timeouts, `FigureLimits`, fonts) in `RenderSettings`;
   a document fails when it exceeds a limit
 - Support for Python 3.15
+- `args` of the `pandoc` step accept `--lua-filter` with a file of the template when `PandocSettings`
+  has the SHA-256 of its content
 
 ### Changed
 
@@ -38,7 +40,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `repr` of `TemplateSettings` leaves out `secrets`
 - Project files are in the template directory only while their document is rendered, in
   `.project-files`, and are not templates that `include` or `import` can load
-
+- Values starting with `=` in the `excel` step are written as text; use the `formula` subtype, or the
+  workbook option `strings_to_formulas`, for formulas
+- A cell with the `formula` subtype without `result` in the `excel` step has a valid value
+- `inputFileDst` of the `archive` step has to be a path within the archive
+- An IPv6 address with an IPv4 address in it is allowed only if the IPv4 address is
 
 ## [5.1.0]
 

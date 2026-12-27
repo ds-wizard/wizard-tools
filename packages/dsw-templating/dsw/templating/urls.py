@@ -17,6 +17,12 @@ LOG = logging.getLogger(__name__)
 
 HTTP_SCHEMES = frozenset({'http', 'https'})
 LOCAL_NETLOCS = frozenset({'', 'localhost'})
+#: IPv6 networks with an IPv4 address in the last 32 bits, not known to `ipaddress`
+IPV4_EMBEDDING_NETWORKS = (
+    ipaddress.IPv6Network('64:ff9b::/96'),  # NAT64
+    ipaddress.IPv6Network('::ffff:0:0:0/96'),  # IPv4-translated
+    ipaddress.IPv6Network('::/96'),  # IPv4-compatible (deprecated)
+)
 
 
 class UrlNotAllowedError(ValueError):
@@ -37,6 +43,8 @@ def _is_public_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -
                 return _is_public_address(mapped)
         if address.teredo is not None:
             return _is_public_address(address.teredo[1])
+        if any(address in network for network in IPV4_EMBEDDING_NETWORKS):
+            return _is_public_address(ipaddress.IPv4Address(int(address) & 0xFFFFFFFF))
     # is_global excludes private, loopback, link-local, shared address space,
     # and other special-purpose ranges (but not multicast)
     return address.is_global and not address.is_multicast
@@ -47,7 +55,8 @@ class UrlPolicy:
 
     The policy is deliberately conservative: it is applied to resources
     referenced from rendered HTML (WeasyPrint) as well as to HTTP requests
-    made from Jinja templates.
+    made from Jinja templates. Allowed hosts are trusted, their addresses are
+    not checked.
 
     Note that hosts are resolved for the check and then resolved again when
     the connection is made, so a DNS entry changing in between (DNS rebinding)

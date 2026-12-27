@@ -41,6 +41,13 @@ def _b64img2io(b64bytes: str) -> io.BytesIO:
     return io.BytesIO(base64.b64decode(b64bytes))
 
 
+def _write_array_formula_as_text(worksheet: Worksheet, row: int, col: int, value: str, *args):
+    """Older versions of XlsxWriter apply `strings_to_formulas` only to `=...`, not to `{=...}`."""
+    if value.startswith('{=') and value.endswith('}'):
+        return worksheet.write_string(row, col, value, *args)
+    return None  # written as any other value
+
+
 def _cell_writer_generic(worksheet: Worksheet, pos_args: _CellPos, item, cell_format):
     worksheet.write(
         *pos_args,
@@ -81,7 +88,7 @@ def _cell_writer_formula(worksheet: Worksheet, pos_args: _CellPos, item, cell_fo
     worksheet.write_formula(
         *pos_args,
         formula=item.get('value', ''),
-        value=item.get('result'),
+        value=item.get('result', 0),
         cell_format=cell_format,
     )
 
@@ -250,6 +257,8 @@ class WorkbookBuilder:
         name = data.get('name')
         sheet = self.workbook.add_worksheet(name)
         self.sheets.append(sheet)
+        if not self.workbook.strings_to_formulas:
+            sheet.add_write_handler(str, _write_array_formula_as_text)
         self._setup_worksheet_common(sheet, data)
         self._setup_worksheet_data(sheet, data)
         self._add_data_to_worksheet(sheet, data)
@@ -900,8 +909,13 @@ class WorkbookBuilder:
 
     @staticmethod
     def build_to_bytes(tmp_file: pathlib.Path, input_data: dict) -> bytes:
-        # temporary files stay in the directory of this step, whatever the template says
-        options = {**(input_data.get('options') or {}), 'tmpdir': str(tmp_file.parent)}
+        options = {
+            # values come from documents, a formula has to be written as one
+            'strings_to_formulas': False,
+            **(input_data.get('options') or {}),
+            # temporary files stay in the directory of this step, whatever the template says
+            'tmpdir': str(tmp_file.parent),
+        }
         tmp_file.unlink(missing_ok=True)
         xlsxwriter = require('xlsxwriter', 'excel')
         with xlsxwriter.Workbook(str(tmp_file), options) as workbook:

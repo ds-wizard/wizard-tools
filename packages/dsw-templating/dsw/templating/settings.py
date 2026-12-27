@@ -37,6 +37,14 @@ class PandocSettings:
         default_factory=lambda: [bundled_pandoc_filters()],
     )
     templates_dir: pathlib.Path | None = None
+    #: SHA-256 (lowercase) of the Lua filters that templates may bring with them
+    approved_lua_filters: frozenset[str] = frozenset()
+    #: runs them without approval, only for templates trusted by the person rendering them
+    allow_any_lua_filter: bool = False
+    lua_filter_refusal: str = (
+        'Lua filter "{name}" is not approved on this server. '
+        'Ask the server administrator to review it (SHA-256: {sha256}).'
+    )
 
     def filter_path(self, name: str) -> pathlib.Path | None:
         for filter_dir in self.filter_dirs:

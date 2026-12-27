@@ -50,6 +50,7 @@ It allows to specify various [workbook options](https://xlsxwriter.readthedocs.i
 {
   "options": {
     "strings_to_numbers": true,
+    "strings_to_formulas": false,
     "strings_to_urls": true,
     "use_future_functions": true,
     "max_url_length": 255,
@@ -73,6 +74,7 @@ It allows to specify various [workbook options](https://xlsxwriter.readthedocs.i
 
 Notes:
 
+* `strings_to_formulas` is `false` unless set: a value starting with `=` is written as text, so that an answer in a document never becomes a formula. Use the `formula` subtype for formulas; set the option to `true` only when no value comes from a user.
 * `active_sheet` is an index of sheet to be active when document is opened.
 * `size` sets the default [window size](https://xlsxwriter.readthedocs.io/workbook.html#set_size).
 * `tab_ratio` sets [ratio](https://xlsxwriter.readthedocs.io/workbook.html#tab_ratio) between the worksheet tabs and the horizontal slider.

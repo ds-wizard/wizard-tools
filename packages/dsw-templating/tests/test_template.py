@@ -1,7 +1,9 @@
 import functools
+import hashlib
 import io
 import os
 import pathlib
+import shutil
 import sys
 import time
 import zipfile
@@ -120,6 +122,84 @@ def test_missing_pandoc_is_reported(tmp_path):
     with pytest.raises(FormatConversionError, match='no-pandoc" not found, is it installed'):
         pandoc(source_format=FileFormats.HTML, target_format=FileFormats.DOCX,
                data=b'<p/>', metadata={}, workdir=str(tmp_path))
+
+
+LUA_FILTER = b"""function Str(e)
+  if e.text == 'MARK' then return pandoc.Str('CHANGED') end
+end
+"""
+needs_pandoc = pytest.mark.skipif(shutil.which('pandoc') is None, reason='Pandoc is not installed')
+
+
+def sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def convert_with_args(template_dir: pathlib.Path, args: str, **settings) -> str:
+    pandoc = Pandoc(PandocSettings(**settings), [], None)
+    return pandoc(source_format=FileFormats.HTML, target_format=FileFormats.Markdown,
+                  data=b'<p>MARK</p>', metadata={'args': args},
+                  workdir=str(template_dir)).decode().strip()
+
+
+@needs_pandoc
+@pytest.mark.parametrize('args', ['--lua-filter=src/f.lua', '--lua-filter src/f.lua --wrap=none'])
+def test_approved_lua_filter_of_template(tmp_path, args):
+    # the approval is of the content, not of the template or the file name
+    for name in ('one/src/f.lua', 'two/src/f.lua'):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True)
+        path.write_bytes(LUA_FILTER)
+        assert convert_with_args(path.parent.parent, args,
+                                 approved_lua_filters=frozenset({sha256(LUA_FILTER)})) == 'CHANGED'
+
+
+@pytest.mark.parametrize('approved', [frozenset(), frozenset({sha256(LUA_FILTER)})])
+def test_lua_filter_without_approval(tmp_path, approved):
+    changed = LUA_FILTER + b' '
+    (tmp_path / 'f.lua').write_bytes(changed)
+    with pytest.raises(ValueError, match='not approved') as e:
+        convert_with_args(tmp_path, '--lua-filter=f.lua', approved_lua_filters=approved)
+    assert str(e.value) == (
+        'Lua filter "f.lua" is not approved on this server. Ask the server administrator '
+        f'to review it (SHA-256: {sha256(changed)}).'
+    )
+
+
+def test_lua_filter_only_by_full_option_and_from_template(tmp_path):
+    template_dir = tmp_path / 'template'
+    template_dir.mkdir()
+    for path in (tmp_path / 'f.lua', template_dir / 'f.lua'):
+        path.write_bytes(LUA_FILTER)
+    (template_dir / 'link.lua').symlink_to(tmp_path / 'f.lua')
+    convert = functools.partial(convert_with_args, template_dir,
+                                approved_lua_filters=frozenset({sha256(LUA_FILTER)}))
+    for args in ('-L f.lua', '-Lf.lua', '--lua f.lua', '--lua-f=f.lua', '--filter=f.lua'):
+        with pytest.raises(ValueError, match='is not allowed in templates'):
+            convert(args)
+    for name in ('../f.lua', (tmp_path / 'f.lua').as_posix(), 'link.lua'):
+        with pytest.raises(ValueError, match='outside'):
+            convert(f'--lua-filter={name}')
+    with pytest.raises(ValueError, match=r'Lua filter "nope\.lua" not found in the template'):
+        convert('--lua-filter=nope.lua')
+
+
+def test_lua_filter_runs_as_it_was_checked(tmp_path, monkeypatch):
+    path = tmp_path / 'f.lua'
+    path.write_bytes(LUA_FILTER)
+    used = []
+
+    def run_conversion(*, args, **_):
+        path.write_bytes(b'changed after the check')
+        used.append(pathlib.Path(next(a for a in args if 'lua' in a).partition('=')[2]))
+        assert used[0].read_bytes() == LUA_FILTER
+        raise FormatConversionError('x', FileFormats.HTML, FileFormats.Markdown, 'failed')
+
+    monkeypatch.setattr('dsw.templating.conversions.run_conversion', run_conversion)
+    with pytest.raises(FormatConversionError):
+        convert_with_args(tmp_path, '--lua-filter=f.lua',
+                          approved_lua_filters=frozenset({sha256(LUA_FILTER)}))
+    assert used and not used[0].exists()
 
 
 def test_docx_pagebreak_filter():

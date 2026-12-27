@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Support for Python 3.15
+- `render --allow-lua-filters` runs the Lua filters of the template and prints the SHA-256 the server
+  has to approve
 
 ### Changed
 

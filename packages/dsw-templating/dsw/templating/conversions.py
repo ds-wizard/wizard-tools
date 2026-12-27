@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import functools
+import hashlib
 import logging
 import pathlib
 import shlex
+import tempfile
 import typing
 
 from . import consts
 from .documents import FileFormat, FileFormats
 from .exceptions import require
-from .paths import inside
+from .paths import inside, resolved_inside
 from .process import ProcessError, run_process
 from .safe_globals import check_jsonld
 
@@ -87,24 +90,50 @@ class Pandoc:
             args.extend([option, str(self.settings.filter_path(filter_name))])
         return args
 
+    def _checked_lua_filter(self, template_dir: pathlib.Path, copies_dir: pathlib.Path,
+                            name: str) -> str:
+        path = resolved_inside(template_dir, name)
+        if not path.is_file():
+            raise ValueError(f'Lua filter "{name}" not found in the template')
+        content = path.read_bytes()
+        sha256 = hashlib.sha256(content).hexdigest()
+        if self.settings.allow_any_lua_filter:
+            LOG.warning('Lua filter "%s" runs without approval, the server has to approve it '
+                        '(SHA-256: %s)', name, sha256)
+        elif sha256 not in self.settings.approved_lua_filters:
+            raise ValueError(self.settings.lua_filter_refusal.format(name=name, sha256=sha256))
+        # Pandoc gets the content that was checked, whatever happens to the original
+        copy = copies_dir / sha256 / path.name
+        copy.parent.mkdir(exist_ok=True)
+        copy.write_bytes(content)
+        return str(copy)
+
     def __call__(self, *, source_format: FileFormat, target_format: FileFormat,
                  data: bytes, metadata: dict, workdir: str) -> bytes:
         args = ['-f', source_format.name, '-t', target_format.name, '-o', '-']
-        template_args = self.extract_template_args(metadata, pathlib.Path(workdir))
-        extra_args = self._extra_args()
-        command = [*self.settings.command, '--sandbox'] + template_args + extra_args + args
-        return run_conversion(
-            args=command,
-            workdir=workdir,
-            input_data=data,
-            name=type(self).__name__,
-            source_format=source_format,
-            target_format=target_format,
-            timeout=self.settings.timeout,
-        )
+        template_dir = pathlib.Path(workdir)
+        with tempfile.TemporaryDirectory() as copies_dir:
+            template_args = self.extract_template_args(
+                metadata, template_dir,
+                lua_filter=functools.partial(self._checked_lua_filter, template_dir,
+                                             pathlib.Path(copies_dir)),
+            )
+            extra_args = self._extra_args()
+            command = [*self.settings.command, '--sandbox'] + template_args + extra_args + args
+            return run_conversion(
+                args=command,
+                workdir=workdir,
+                input_data=data,
+                name=type(self).__name__,
+                source_format=source_format,
+                target_format=target_format,
+                timeout=self.settings.timeout,
+            )
 
     @staticmethod
-    def extract_template_args(metadata: dict, template_dir: pathlib.Path) -> list[str]:
+    def extract_template_args(
+            metadata: dict, template_dir: pathlib.Path, *,
+            lua_filter: typing.Callable[[str], str] | None = None) -> list[str]:
         given = shlex.split(metadata.get('args', ''))
         args: list[str] = []
         while given:
@@ -117,6 +146,8 @@ class Pandoc:
                 value = given.pop(0)
             if name == '--reference-doc':
                 value = str(inside(template_dir, value))
+            elif name == '--lua-filter' and lua_filter is not None:
+                value = lua_filter(value)
             elif name not in Pandoc.OPTIONS and \
                     (name, value) != ('--filter', Pandoc.LEGACY_FILTER):
                 raise ValueError(f'Pandoc option "{name}" is not allowed in templates')

@@ -5,6 +5,7 @@ import datetime as dt
 import logging
 import os
 import pathlib
+import re
 import shutil
 import typing
 
@@ -45,6 +46,16 @@ if typing.TYPE_CHECKING:
 LOG = logging.getLogger(__name__)
 
 
+def _approved_lua_filters(entries: list[str]) -> frozenset[str]:
+    approved = set()
+    for entry in entries:
+        if re.fullmatch('[0-9a-f]{64}', entry.lower()):
+            approved.add(entry.lower())
+        else:
+            LOG.warning('Ignoring "%s" in security.allowedLuaFilters, it is not a SHA-256', entry)
+    return frozenset(approved)
+
+
 def render_settings(cfg: DocumentWorkerConfig, coordinates: str) -> RenderSettings:
     """Map the worker configuration onto what the rendering of a template needs."""
     template_cfg = cfg.templates.get_config(coordinates)
@@ -75,6 +86,7 @@ def render_settings(cfg: DocumentWorkerConfig, coordinates: str) -> RenderSettin
                 bundled_pandoc_filters(),
             ],
             templates_dir=pathlib.Path(os.getenv('PANDOC_TEMPLATES', '/pandoc/templates')),
+            approved_lua_filters=_approved_lua_filters(cfg.security.allowed_lua_filters),
         ),
         figures=figure_settings(cfg),
         template=template_settings,
@@ -272,6 +284,8 @@ class Template:
     def update_template(self, db_template: TemplateComposite):
         self.db_template.template = db_template.template
         self.engine.formats_metadata = db_template.template.formats
+        # the configuration may have changed since the template was used last time
+        self.engine.settings = render_settings(Context.get().app.cfg, self.coordinates)
         if not self.template_dir.exists():
             self.template_dir.mkdir()
         self.update_template_files(db_template.files)

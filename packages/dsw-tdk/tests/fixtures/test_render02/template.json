@@ -24,6 +24,15 @@
         {"name": "jinja", "options": {"template": "src/document.html.j2"}},
         {"name": "pandoc", "options": {"from": "html", "to": "docx", "template": "custom.docx", "filters": "docx-pagebreak.lua,mine.lua"}}
       ]
+    },
+    {
+      "uuid": "b5a1d3f2-3f9e-4f5b-9a37-2a1a4c9b8d03",
+      "name": "Own filter",
+      "icon": "far fa-file-alt",
+      "steps": [
+        {"name": "jinja", "options": {"template": "src/document.html.j2"}},
+        {"name": "pandoc", "options": {"from": "html", "to": "markdown", "args": "--lua-filter=src/own.lua"}}
+      ]
     }
   ],
   "_tdk": {

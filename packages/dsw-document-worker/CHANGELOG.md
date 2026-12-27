@@ -13,6 +13,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `externals.rsvg` (`executable`, `timeout`, 30 s by default; `GRAPHVIZ_*`, `D2_*`, `RSVG_*`),
   `figures.fontDir` (`FIGURES_FONT_DIR`) and `figures.limits`; the images need `dot`, `d2` and
   `rsvg-convert`
+- Lua filters of a template can be used in the `pandoc` step when `security.allowedLuaFilters`
+  (`SECURITY_ALLOWED_LUA_FILTERS`) has the SHA-256 of their content
 
 ### Changed
 
@@ -23,6 +25,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A change of the configuration applies also to templates that a running AWS Lambda has already used
 - Steps of a template accept only the options, modules and files they document (see the changelog of `dsw-templating`); a template that uses any other fails with an error naming it
 - Names of template files have to be paths within the template
 - A job may take 5 minutes unless `experimental.jobTimeout` (`EXPERIMENTAL_JOB_TIMEOUT`) sets
@@ -31,7 +34,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   converted from Markdown, but kept as plain text
 - `repr` of the template configuration leaves out `secrets`
 - Files of a project are downloaded for each document and removed when it is finished
-
+- Values starting with `=` in the `excel` step are text, not formulas (see the changelog of
+  `dsw-templating` for templates that need formulas)
 
 ## [5.1.0]
 
