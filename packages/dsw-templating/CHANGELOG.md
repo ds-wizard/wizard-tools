@@ -7,6 +7,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.1.5]
+
+### Added
+
+- `args` of the `pandoc` step accept `--lua-filter` with a file of the template when `PandocSettings`
+  has the SHA-256 of its content
+
+### Fixed
+
+- Values starting with `=` in the `excel` step are written as text; use the `formula` subtype, or the
+  workbook option `strings_to_formulas`, for formulas
+- A cell with the `formula` subtype without `result` in the `excel` step has a valid value
+- `inputFileDst` of the `archive` step has to be a path within the archive
+- An IPv6 address with an IPv4 address in it is allowed only if the IPv4 address is
+
 ## [5.1.4]
 
 ### Fixed
@@ -78,7 +93,7 @@ Released for version consistency with other Wizard tools.
 - Plugins use the `dsw-templating` pluggy project and the `dsw_templating_plugins` entry point
 - The `pandoc-docx-pagebreakpy` Pandoc filter is a command of this package (`docx` extra) instead of a separate addon installed only in the document worker image
 
-[Unreleased]: /../../compare/v5.1.4...main
+[Unreleased]: /../../compare/v5.1.5...main
 [4.35.0]: /../../tree/v4.35.0
 [5.0.0]: /../../tree/v5.0.0
 [5.1.0]: /../../tree/v5.1.0
@@ -86,3 +101,4 @@ Released for version consistency with other Wizard tools.
 [5.1.2]: /../../tree/v5.1.2
 [5.1.3]: /../../tree/v5.1.3
 [5.1.4]: /../../tree/v5.1.4
+[5.1.5]: /../../tree/v5.1.5

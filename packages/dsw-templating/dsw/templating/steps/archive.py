@@ -56,12 +56,21 @@ class ArchiveStep(Step):
         self.type = self._load_type()
         self.mode = options.get(self.OPTION_MODE, self.MODE_NONE)
         self.input_file_src = ''
-        self.input_file_dst = options.get(self.OPTION_INPUT_FILE_TARGET, '')
+        self.input_file_dst = self._load_input_file_dst()
         self.compression_level = self._get_compression_level()
         self._rectify_compression_level()
         self.format = ''
         if self.type == self.TYPE_TAR:
             self.format = options.get(self.OPTION_FORMAT, self.FORMAT_PAX)
+
+    def _load_input_file_dst(self) -> str:
+        name: str = self.options.get(self.OPTION_INPUT_FILE_TARGET, '')
+        # archives have no leading slash; a Windows path covers both kinds of separators
+        path = pathlib.PureWindowsPath(name.lstrip('/\\'))
+        if path.drive or '..' in path.parts:
+            self.raise_exc(f'Option "{self.OPTION_INPUT_FILE_TARGET}" has to be a path '
+                           f'within the archive: {name}')
+        return name.lstrip('/\\')
 
     def _get_compression_level(self):
         level_str: str = self.options.get(self.OPTION_LEVEL, '9')

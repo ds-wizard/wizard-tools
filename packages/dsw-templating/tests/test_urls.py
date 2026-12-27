@@ -35,6 +35,13 @@ def make_policy(**kwargs) -> UrlPolicy:
     'http://224.0.0.1/x',
     'http://240.0.0.1/x',
     'http://[2002:a9fe:a9fe::]/x',  # 6to4 of 169.254.169.254
+    'http://[64:ff9b::a9fe:a9fe]/x',  # NAT64 of 169.254.169.254
+    'http://[64:ff9b::10.0.0.1]/x',
+    'http://[64:ff9b:1::a9fe:a9fe]/x',
+    'http://[::ffff:0:169.254.169.254]/x',
+    'http://[::169.254.169.254]/x',
+    'http://[::127.0.0.1]/x',
+    'http://[::]/x',
 ])
 def test_private_addresses_blocked(url):
     with pytest.raises(UrlNotAllowedError):
@@ -56,6 +63,7 @@ def test_non_http_schemes_blocked(url):
 def test_public_address_allowed():
     make_policy().check_http_url('http://8.8.8.8/x')
     make_policy().check_http_url('https://[2001:4860:4860::8888]/x')
+    make_policy().check_http_url('https://[64:ff9b::8.8.8.8]/x')  # NAT64
 
 
 def test_allowed_host_bypasses_address_check():

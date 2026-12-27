@@ -104,6 +104,7 @@ The `service*` values are always set; the `default*` ones apply only where the c
 - Steps `weasyprint`, `excel` and `rdflib-convert`, the `requests` global and the `pandoc-docx-pagebreakpy` Pandoc filter need optional dependencies: `pip install 'dsw-tdk[all]'`; WeasyPrint also needs [Pango](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#installation) and the `pandoc` step needs [pandoc](https://pandoc.org) installed
 - The `docx-*.lua` Pandoc filters of the document worker are always available; `--pandoc-filters DIR` adds more (searched first) and `--pandoc-templates DIR` provides templates for the `template` option of the `pandoc` step (or `PANDOC_FILTERS` / `PANDOC_TEMPLATES`, as for the worker)
 - The `secrets` and `requests` globals exist only when configured for the template on the server; locally, `--secret NAME=VALUE` (repeatable) provides `secrets` and `--allow-requests` provides `requests`
+- Lua filters of the template (`--lua-filter` in `args` of the `pandoc` step) run only with `--allow-lua-filters`; they can run commands, so use it only for a template you trust. The server runs them only when its administrator has approved their SHA-256, which `render` prints
 
 #### Rendering many documents
 
