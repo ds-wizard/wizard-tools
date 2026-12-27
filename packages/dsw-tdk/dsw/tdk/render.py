@@ -102,12 +102,14 @@ def filtered_native_stderr(noise: re.Pattern[str] = FONTCONFIG_NOISE):
 def render_settings(*, pandoc_filters_dir: pathlib.Path | None = None,
                     pandoc_templates_dir: pathlib.Path | None = None,
                     secrets: dict[str, str] | None = None,
-                    allow_requests: bool = False) -> RenderSettings:
+                    allow_requests: bool = False,
+                    allow_lua_filters: bool = False) -> RenderSettings:
     """Settings the document worker takes from its configuration.
 
     Filters are searched in `pandoc_filters_dir` first, then in the bundled
     ones. `secrets` and `requests` exist in templates only when configured
-    (as in the worker, for a template with a configuration).
+    (as in the worker, for a template with a configuration). Lua filters of the
+    template run only with `allow_lua_filters`.
     """
     filter_dirs = [bundled_pandoc_filters()]
     if pandoc_filters_dir is not None:
@@ -119,7 +121,14 @@ def render_settings(*, pandoc_filters_dir: pathlib.Path | None = None,
             requests=RequestsSettings(enabled=allow_requests),
         )
     return RenderSettings(
-        pandoc=PandocSettings(filter_dirs=filter_dirs, templates_dir=pandoc_templates_dir),
+        pandoc=PandocSettings(
+            filter_dirs=filter_dirs,
+            templates_dir=pandoc_templates_dir,
+            allow_any_lua_filter=allow_lua_filters,
+            lua_filter_refusal='Lua filter "{name}" of the template was not run '
+                               '(SHA-256: {sha256}). Use --allow-lua-filters if you trust it; '
+                               'the server has to approve it as well.',
+        ),
         template=template,
     )
 

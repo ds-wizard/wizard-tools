@@ -7,6 +7,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.0.5]
+
+### Added
+
+- Lua filters of a template can be used in the `pandoc` step when `security.allowedLuaFilters`
+  (`SECURITY_ALLOWED_LUA_FILTERS`) has the SHA-256 of their content
+
+### Fixed
+
+- A change of the configuration applies also to templates that a running AWS Lambda has already used
+- Values starting with `=` in the `excel` step are text, not formulas (see the changelog of
+  `dsw-templating` for templates that need formulas)
+
 ## [5.0.4]
 
 ### Fixed
@@ -652,7 +665,7 @@ Released for version consistency with other DSW tools.
 - Moved from [ds-wizard/document-worker](https://github.com/ds-wizard/document-worker) to the monorepo
 
 
-[Unreleased]: /../../compare/v5.0.4...main
+[Unreleased]: /../../compare/v5.0.5...main
 [3.14.0]: /../../tree/v3.14.0
 [3.14.1]: /../../tree/v3.14.1
 [3.15.0]: /../../tree/v3.15.0
@@ -751,3 +764,4 @@ Released for version consistency with other DSW tools.
 [5.0.2]: /../../tree/v5.0.2
 [5.0.3]: /../../tree/v5.0.3
 [5.0.4]: /../../tree/v5.0.4
+[5.0.5]: /../../tree/v5.0.5

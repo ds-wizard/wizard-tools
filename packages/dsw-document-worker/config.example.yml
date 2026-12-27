@@ -32,6 +32,8 @@ templates:
 #  allowPrivateNetwork: false # allow requests to private/loopback/link-local addresses
 #  allowedHosts: [] # hosts exempted from the private address check
 #  allowedPaths: [] # extra directories readable when rendering (e.g. shared fonts)
+#  allowedLuaFilters: # SHA-256 of Lua filters that templates may bring, only after a review
+#    - "<64 characters>" # template, file, who reviewed it and when
 #  maxRedirects: 3
 
 #documentContext:

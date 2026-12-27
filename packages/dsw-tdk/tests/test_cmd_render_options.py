@@ -1,7 +1,10 @@
+import hashlib
 import importlib.util
 import pathlib
+import shutil
 
 import click.testing
+import pytest
 
 from dsw.tdk import main
 
@@ -78,3 +81,30 @@ def test_pandoc_template_missing(fixtures_path: pathlib.Path, tmp_path: pathlib.
                     '--pandoc-filters', (template_path / 'pandoc-filters').as_posix())
     assert result.exit_code == 1
     assert 'Pandoc template "custom.docx" not found' in result.output
+
+
+def own_filter_sha256(fixtures_path: pathlib.Path) -> str:
+    content = (fixtures_path / 'test_render02' / 'src' / 'own.lua').read_bytes()
+    return hashlib.sha256(content).hexdigest()
+
+
+def test_lua_filter_of_template_needs_option(fixtures_path: pathlib.Path, tmp_path: pathlib.Path):
+    expected = f'Lua filter "src/own.lua" of the template was not run ' \
+               f'(SHA-256: {own_filter_sha256(fixtures_path)}). Use --allow-lua-filters'
+    result = render(fixtures_path, tmp_path / 'out.md', '-F', 'Own filter')
+    assert result.exit_code == 1
+    assert expected in result.output
+    result = render(fixtures_path, tmp_path / 'batch', '-F', 'Own filter', '-F', 'Globals')
+    assert result.exit_code == 1
+    assert expected in result.output
+    assert '1 of 2 documents rendered' in result.output
+
+
+@pytest.mark.skipif(shutil.which('pandoc') is None, reason='Pandoc is not installed')
+def test_lua_filter_of_template_allowed(fixtures_path: pathlib.Path, tmp_path: pathlib.Path):
+    output = tmp_path / 'out.md'
+    result = render(fixtures_path, output, '-F', 'Own filter', '--allow-lua-filters')
+    assert result.exit_code == 0, result.output
+    assert output.read_text(encoding='utf-8').strip() == 'Changed by the filter'
+    assert 'Lua filter "src/own.lua" runs without approval, the server has to approve it ' \
+           f'(SHA-256: {own_filter_sha256(fixtures_path)})' in result.output

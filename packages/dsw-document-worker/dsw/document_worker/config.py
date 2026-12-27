@@ -92,6 +92,12 @@ class _SecurityKeys(ConfigKeysContainer):
         default=None,
         cast=cast_str_list,
     )
+    allowed_lua_filters = ConfigKey(
+        yaml_path=['security', 'allowedLuaFilters'],
+        var_names=['SECURITY_ALLOWED_LUA_FILTERS'],
+        default=None,
+        cast=cast_str_list,
+    )
     max_redirects = ConfigKey(
         yaml_path=['security', 'maxRedirects'],
         var_names=['SECURITY_MAX_REDIRECTS'],
@@ -198,6 +204,7 @@ class SecurityConfig(ConfigModel):
     allow_private_network: bool
     allowed_hosts: list[str]
     allowed_paths: list[str]
+    allowed_lua_filters: list[str]
     max_redirects: int
 
 
@@ -357,6 +364,7 @@ class DocumentWorkerConfigParser(DSWConfigParser):
             allow_private_network=self.get(self.keys.security.allow_private_network),
             allowed_hosts=self.get(self.keys.security.allowed_hosts),
             allowed_paths=self.get(self.keys.security.allowed_paths),
+            allowed_lua_filters=self.get(self.keys.security.allowed_lua_filters),
             max_redirects=self.get(self.keys.security.max_redirects),
         )
 

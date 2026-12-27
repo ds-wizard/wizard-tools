@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.5]
+
+### Added
+
+- `render --allow-lua-filters` runs the Lua filters of the template and prints the SHA-256 the server
+  has to approve
+
 ## [5.0.4]
 
 ### Fixed
@@ -717,7 +724,7 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 - `verify` for checking template metadata
 - `package` for creating an importable ZIP package from local project
 
-[Unreleased]: /../../compare/v5.0.4...main
+[Unreleased]: /../../compare/v5.0.5...main
 [2.8.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.0
 [2.8.1]: https://github.com/ds-wizard/dsw-tdk/tree/v2.8.1
 [2.9.0]: https://github.com/ds-wizard/dsw-tdk/tree/v2.9.0
@@ -841,3 +848,4 @@ Initial DSW Template Development Kit (versioned as part of the [DSW platform](ht
 [5.0.2]: /../../tree/v5.0.2
 [5.0.3]: /../../tree/v5.0.3
 [5.0.4]: /../../tree/v5.0.4
+[5.0.5]: /../../tree/v5.0.5

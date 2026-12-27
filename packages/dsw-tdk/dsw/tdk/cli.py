@@ -951,6 +951,9 @@ def _print_render_failure(message: str):
 @click.option('--allow-requests', is_flag=True,
               help='Provide the requests global for HTTP requests from templates '
                    '(as enabled for the template in the document worker).')
+@click.option('--allow-lua-filters', is_flag=True,
+              help='Run the Lua filters of the template (--lua-filter in args of the pandoc '
+                   'step). They can run commands, so use it only for a template you trust.')
 @click.option('--pandoc-filters', default=None, envvar='PANDOC_FILTERS',
               type=click.Path(exists=True, file_okay=False, resolve_path=True),
               help='Directory with additional Pandoc filters, searched before the bundled ones.')
@@ -963,7 +966,8 @@ def render_document(ctx, template_dir, context_files: list[pathlib.Path],
                     format_refs: tuple[str, ...], all_formats: bool, output, po_file, language,
                     preview: bool | None, event_uuid, document_name, write_context: str | None,
                     project_files, context_default: ContextDefaults, secrets: dict[str, str],
-                    allow_requests: bool, pandoc_filters, pandoc_templates, force: bool):
+                    allow_requests: bool, allow_lua_filters: bool, pandoc_filters,
+                    pandoc_templates, force: bool):
     if all_formats and format_refs:
         raise click.UsageError('Use either --format or --all-formats.')
     tdk = TDKCore(logger=ctx.obj.logger)
@@ -987,6 +991,7 @@ def render_document(ctx, template_dir, context_files: list[pathlib.Path],
                                   else pathlib.Path(pandoc_templates)),
             secrets=secrets,
             allow_requests=allow_requests,
+            allow_lua_filters=allow_lua_filters,
         ),
         document=DocumentOptions(
             language=language,

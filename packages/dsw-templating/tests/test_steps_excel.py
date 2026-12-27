@@ -1,6 +1,8 @@
 # cspell:ignore sqref dxf
+import copy
 import io
 import pathlib
+import re
 import zipfile
 
 import pytest
@@ -33,6 +35,32 @@ def test_generic_cell(tmp_path):
     ]})
     assert 'text' in workbook.read('xl/sharedStrings.xml').decode('utf-8')
     assert '<c r="B2"><v>42</v></c>' in sheet_xml(workbook)
+
+
+FORMULA_LIKE = {'data': [
+    {'type': 'cell', 'cell': 'A1', 'value': '=1+1'},
+    {'type': 'cell', 'cell': 'A2', 'value': '{=1+2}'},
+    {'type': 'row', 'cell': 'A3', 'data': ['=1+3']},
+    {'type': 'column', 'cell': 'A4', 'data': ['=1+4']},
+    {'type': 'grid', 'row': 4, 'col': 0, 'data': [['=1+5']]},
+    {'type': 'cell', 'subtype': 'formula', 'cell': 'A9', 'value': '=1+9'},
+], 'options': {'merge_ranges': [{'range': 'A6:B6', 'data': '=1+6'}],
+               'tables': [{'range': 'D1:D3', 'options': {'data': [['=1+7'], ['x']]}}]}}
+
+
+def test_only_formula_subtype_writes_formulas(tmp_path):
+    workbook = build(tmp_path, copy.deepcopy(FORMULA_LIKE))
+    assert re.findall('<f.*?</f><v>.*?</v>', sheet_xml(workbook)) == ['<f>1+9</f><v>0</v>']
+    strings = workbook.read('xl/sharedStrings.xml').decode('utf-8')
+    for value in ('=1+1', '{=1+2}', '=1+3', '=1+4', '=1+5', '=1+6', '=1+7'):
+        assert f'<t>{value}</t>' in strings
+
+
+def test_strings_to_formulas_can_be_enabled(tmp_path):
+    workbook = build(tmp_path, copy.deepcopy(FORMULA_LIKE), options={'strings_to_formulas': True})
+    assert set(re.findall('<f.*?>(.*?)</f>', sheet_xml(workbook))) == {
+        '1+1', '1+2', '1+3', '1+4', '1+5', '1+6', '1+7', '1+9',
+    }
 
 
 def test_rich_string(tmp_path):
